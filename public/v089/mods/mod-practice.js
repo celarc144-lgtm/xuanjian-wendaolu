@@ -53,8 +53,10 @@
     if (!full) missing.push('神通' + g.divines.length + '/5');
     if (g.techGrade < 5 || g.fiveTechniques < 5) missing.push('五品映射' + (g.fiveTechniques || 0) + '/5');
     const study = full && (!g.qiuJin || !g.sixGrade) && rules.research();
-    if (!g.qiuJin) missing.push('缺求金法' + (study && !study.reason ? '（推演' + Math.floor(study.progress) + '%）' : ''));
-    if (!g.sixGrade) missing.push('缺六品主法' + (study && g.qiuJin && !study.reason ? '（贯通' + Math.floor(study.progress) + '%）' : ''));
+    const qiuYears = study && !study.reason && study.rate > 0 ? Math.max(1, Math.ceil((100 - study.progress) / study.rate)) : 0;
+    const sixYears = study && !study.reason && study.sixRate > 0 ? Math.max(1, Math.ceil((100 - (g.qiuJin ? study.progress : 0)) / study.sixRate)) : 0;
+    if (!g.qiuJin) missing.push('缺求金法' + (study && !study.reason ? `（推演${Math.floor(study.progress)}%，约${qiuYears}年成）` : ''));
+    if (!g.sixGrade) missing.push('缺六品主法' + (study && !study.reason ? (g.qiuJin ? `（贯通${Math.floor(study.progress)}%，约${sixYears}年成）` : '（求金法成后自动贯通）') : ''));
     const gap = Math.ceil(rules.threshold('金丹') - g.essence);
     if (gap > 0) missing.push('真元差' + gap);
     if (g.lastBreak + 8 > g.age) missing.push('再候' + (g.lastBreak + 8 - g.age) + '年');
@@ -260,6 +262,41 @@
         v.offers.length ? '<button id="modCommission" ' + (funds < 40 ? 'disabled' : '') + '>领老祖差事 · 耗40资粮巡脉18年，记1功</button>' : ''}</section>`;
   }
 
+  function lawGuideHtml() {
+    const g = api.G;
+    if (!purple() || (g.qiuJin && g.sixGrade)) return '';
+    const study = rules.research();
+    const sources = typeof rules.lawSources === 'function' ? rules.lawSources() : null;
+    const pathName = g.path?.name || '本道';
+    let autoText = '';
+    if (study && !study.reason) {
+      if (!g.qiuJin) {
+        const y1 = Math.max(1, Math.ceil((100 - study.progress) / study.rate));
+        const y2 = Math.max(1, Math.ceil(100 / study.sixRate));
+        autoText = `自动推演：当前「求金法推演」${study.progress.toFixed(1)}%（每年 +${study.rate.toFixed(2)}%，约 ${y1} 年成）；满 100% 后自动开启「六品贯通」（每年 +${study.sixRate.toFixed(2)}%，约 ${y2} 年得六品主法），贯通期间亦有坊市/洞天/游历提前得六品机缘。`;
+      } else {
+        const y2 = Math.max(1, Math.ceil((100 - study.progress) / study.sixRate));
+        autoText = `自动贯通：当前「六品贯通」${study.progress.toFixed(1)}%（每年 +${study.sixRate.toFixed(2)}%，约 ${y2} 年成）；期间每年亦有概率于坊市（120资粮）/洞天/遗府/师门提前得六品主法。`;
+      }
+    } else {
+      autoText = `自动推演：凑齐五神通与五部五品映射法后自动启动——先推求金法至 100%，成后自动以 1.4 倍速贯通六品主法。`;
+    }
+    let sectText = '';
+    if (sources?.sects?.length) {
+      const top = sources.sects.slice(0, 6).map(s => {
+        const tags = s.six ? '六品220贡献·直赠求金法' : '求金法120贡献';
+        return `${esc(s.name)}${s.isCurrent ? '（本宗）' : ''}〔${tags}〕`;
+      }).join('、');
+      sectText = `宗门藏经阁直换：${top}${sources.sects.length > 6 ? ` 等共 ${sources.sects.length} 家` : ''}。可在「宗门 · 经营」择宗换法，已得法卷转宗不失。`;
+    } else {
+      sectText = `宗门藏经阁：当世诸宗暂未收录「${esc(pathName)}」高境法藏，可安心挂机待自动推演贯通；成法后会自动回存族藏与宗门法库，惠及后代。`;
+    }
+    const famText = (sources?.familySix || sources?.familyGold)
+      ? `<p>家族法藏：本族已留存「${esc(pathName)}」${sources.familySix ? '求金法与六品主法' : '求金法'}，五神通与五品映射齐备后将自动承继。</p>`
+      : '';
+    return `<div class="mp-guide"><p class="mp-guide-title">求金法与六品主法途径</p><p>${autoText}</p><p>${sectText}</p>${famText}</div>`;
+  }
+
   function planHtml() {
     if (goldLord()) {
       const d = daoReadyInfo();
@@ -276,6 +313,7 @@
     return `<section>${div ? `<h3>${div.n === 4 ? '参紫 · 三通至四通' : '第' + div.n + '神通'}</h3>
         <p>${esc(div.reason || '法与真元已足')} · 参悟${Math.floor(div.progress)}% · 尚须沉淀${div.remaining}年。此关只待参悟，不掷生死。</p>` : ''}
       <h3>求金 · ${esc(plan.seat)}</h3><p>${esc(plan.missing.filter(x => x !== plan.seat).join(' · ') || (plan.ready ? '开坛条件俱备' : '须另候空席'))}。</p>
+      ${lawGuideHtml()}
       <p>${risk()}</p>${plan.ready ? '<button id="modReopen">重议求金</button>' : ''}</section>`;
   }
 

@@ -26,6 +26,12 @@
 #modPracticePanel .mp-row {margin:6px 0}
 #modPracticePanel span {margin-right:auto}
 #modPracticePanel .mp-red {color:#a32116;font-weight:bold}
+#modPracticePanel .mp-guide {
+  margin:8px 0; padding:8px 10px; border:1px solid #cbbe9c; border-radius:8px;
+  background:#f5f0df;
+}
+#modPracticePanel .mp-guide p {margin:4px 0; color:#3d4d44; font-size:12.5px; line-height:1.6}
+#modPracticePanel .mp-guide .mp-guide-title {color:#285744; font-weight:bold; font-size:13px}
 #modPracticePanel button:disabled {opacity:.58;cursor:default}
 #modPracticePanel button[aria-pressed="true"], #modPracticePanel button:enabled:hover,
 #modPrepare:hover {background:#285744;color:#fff7d7}

@@ -764,8 +764,8 @@ function progressInfo(){
    if(G.techGrade<5)return{value:G.techGrade,max:5,label:'寻五品功法'};
    if(G.divines.length<5){const nx=G.divines.length+1,max=DIVINE_THRESH[nx];return{value:G.essence,max,label:nx===4?'参紫（第4神通）':`第${nx}神通`}}
    if(G.fiveTechniques<5)return{value:G.fiveTechniques,max:5,label:'五品映射法'};
-   if(!G.qiuJin)return{value:Math.min(4,G.age-G.lastQiuJin),max:4,label:'求金法周期'};
-   if(!G.sixGrade)return{value:5,max:6,label:'寻六品功法'};
+   if(!G.qiuJin){const p=typeof v58ResearchInfo==='function'?v58ResearchInfo().progress:Math.min(4,G.age-G.lastQiuJin)*25;return{value:Math.floor(p),max:100,label:'求金法推演'}}
+   if(!G.sixGrade){const p=typeof v58ResearchInfo==='function'?v58ResearchInfo().progress:0;return{value:Math.floor(p),max:100,label:'六品贯通'}}
    return{value:G.essence,max:ESSENCE_THRESH.金丹,label:'金丹'};
  }
  if(G.realm==='金丹')return{value:Math.min(100,G.age-G.lastDao),max:100,label:'百年问道'};return{value:1,max:1,label:'道胎'};
@@ -4092,7 +4092,7 @@ const v58DieBase=die;die=function(...args){if(v58Protected(G))return false;retur
 const v58AgingBase=agingCheck;agingCheck=function(...args){if(v58Protected(G))return false;return v58AgingBase(...args)};
 const v58LifeTextBase=remainingLifeText;remainingLifeText=function(){return G?.shenDan?(v58Anchor(G)?.alive?'根锚在世 · 神丹长存':'根锚待核 · 不作寿尽'):v58LifeTextBase()};
 
-function v58Research(){const s=v58State(),path=G.path?.name||'';if(!s.research||s.research.path!==path)s.research={path,progress:Math.min(90,Math.max(0,Number(G.qiuJinFails)||0)*5),sixProgress:0,last:G.age-1,lastReport:-9999};return s.research}
+function v58Research(){const s=v58State(),path=G.path?.name||'';if(!s.research||s.research.path!==path)s.research={path,progress:Math.min(90,Math.max(0,Number(G.qiuJinFails)||0)*5),sixProgress:0,last:G.age-1,lastReport:-9999};if((s.research.last??-999)>G.age)s.research.last=G.age-1;return s.research}
 function v58ResearchInfo(){const r=v58Research(),stats=v57Stats(),missing=[];if(G.system!=='紫府金丹'||G.realm!=='紫府')missing.push('紫金紫府方可推演');if(!G.path)missing.push('尚未定道');if(G.divines.length<5)missing.push('五神通尚未齐备');if(G.fiveTechniques<5||G.techGrade<5)missing.push('五部五品映射法尚未齐备');const rate=.55+stats.dao*.004+stats.fortune*.0015+(G.hasMentor?.12:0);return {r,reason:missing.join('；'),rate,sixRate:rate*1.4,progress:G.qiuJin?r.sixProgress:r.progress,phase:!G.qiuJin?'求金法推演':G.sixGrade?'法门齐备':'六品贯通'}}
 function v58SetQiu(source){if(G.qiuJin)return false;G.qiuJin=true;v58Research().progress=100;unlock('qj');addEvent(G.age,'major',`${G.name}从${source}贯通${G.path.name}求金法；下一步将五品主法推至六品，登金仍需真元、合法五法与空席。`,'求金法功成');v58ArchivePlayer();return true}
 function v58SetSix(source){if(G.sixGrade)return false;G.sixGrade=true;G.techGrade=6;G.techName=G.path.name+'六品真经';G.techniqueHistory.push({age:G.age,grade:6,source});v58Research().sixProgress=100;unlock('six');addEvent(G.age,'major',`${G.name}依${source}贯通六品主法，原有四部五品映射法俱在。求金成败另行判定。`,'六品贯通');v58ArchivePlayer();return true}
@@ -9186,7 +9186,24 @@ window.__XJ_MOD_API = {
     risk: () => v89Blockers(G.path.name,G).length ? V89_PLAYER_OBSTRUCT : 0,
     seat: structure => v36SeatCheck(structure),
     structure: () => goldStructure(),
-    daoInfo: () => v62DaoInfo()
+    daoInfo: () => v62DaoInfo(),
+    lawSources: () => {
+      const path = G?.path?.name;
+      if (!path) return { path: '', familyGold: false, familySix: false, sects: [] };
+      const cur = sectName();
+      const pool = typeof v58EligibleSects === 'function' ? v58EligibleSects(G) : activeWorldFactions().filter(f => v40Compatible(G, f));
+      const sects = pool.map(f => {
+        const law = typeof v58SectLaw === 'function' ? v58SectLaw(f)?.[path] : null;
+        if (!law || (!law.gold && !law.six)) return null;
+        return { name: f.name, gold: !!law.gold, six: !!law.six, isCurrent: f.name === cur };
+      }).filter(Boolean).sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent) || Number(b.six) - Number(a.six) || Number(b.gold) - Number(a.gold));
+      return {
+        path,
+        familyGold: typeof v58HasFamilyLaw === 'function' ? v58HasFamilyLaw(path, 'gold') : false,
+        familySix: typeof v58HasFamilyLaw === 'function' ? v58HasFamilyLaw(path, 'six') : false,
+        sects
+      };
+    }
   },
   wrap(name, factory) {
     if (name === 'newGame') { const base = newGame; newGame = factory(base); }

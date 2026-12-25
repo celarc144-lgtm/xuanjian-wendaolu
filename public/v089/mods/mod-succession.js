@@ -397,6 +397,13 @@
     if (G.v57 && typeof G.v57 === 'object') {
       G.v57.divine = null;
     }
+    if (G.v58 && typeof G.v58 === 'object') {
+      G.v58.research = null;
+      G.v58.lastYear = newAge - 1;
+    }
+    if (G.v61 && typeof G.v61 === 'object') {
+      G.v61.lastYear = newAge;
+    }
 
     // 合理继承灵石、丹药与传世宝物
     G.resource = Math.max(40, Math.round(oldResource * 0.65));
