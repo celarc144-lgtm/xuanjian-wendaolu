@@ -6,6 +6,7 @@
   const esc = api.v45Esc, pct = n => (100 * n).toFixed(1) + '%';
   const active = () => api.G?.alive && api.G.system === '紫府金丹';
   const purple = () => active() && api.G.realm === '紫府';
+  const goldLord = () => api.G?.alive && ['金丹', '真君羽士'].includes(api.G.realm);
   const state = () => api.G.modPractice ||= {};
   const patron = () => ['真人后裔', '金丹后裔'].includes(api.G.origin?.name)
     ? '族人' : rules.inSect() ? '门人' : '';
@@ -74,7 +75,7 @@
         : '眼下无可出手阻道的异道真君。');
   }
 
-  let settleGold;
+  let settleGold, settleDaoTai;
   function confirmGold() {
     if (!purple() || clock.pending || api.G.v59?.sectChoice || !gold().ready) return;
     const g = api.G;
@@ -100,6 +101,39 @@
     ]);
   }
 
+  function daoReadyInfo() {
+    if (!goldLord() || typeof rules.daoInfo !== 'function') return null;
+    const d = rules.daoInfo();
+    return { ...d, ready: !d.missing.length };
+  }
+
+  function confirmDaoTai() {
+    const info = daoReadyInfo();
+    if (!info || !info.ready || clock.pending || panel.open) return;
+    const g = api.G;
+    state().daoAsking = true;
+    const merit = g.highRealm?.merit || 0;
+    const summary = `高境积行已满650年，天地功绩 ${merit}/1800，当前执掌本道权柄 ${info.native} 道、外来权柄 ${info.foreign} 道。此番求道胎成算 ${pct(info.chance)}（上限28%），失败则金性崩毁、神魂俱灭；亦可暂缓积蓄，继续夺柄与洞天著法后再重议开坛。`;
+    rules.choose('求道胎决断', summary, [
+      { title: '开坛求道胎', desc: `以当前 ${pct(info.chance)} 成算直叩道胎，成败皆无退路。`, fn() {
+        if (api.G !== g || !goldLord()) return;
+        state().daoAsking = false;
+        const now = daoReadyInfo();
+        if (!now?.ready) {
+          api.addEvent(g.age, '', '道胎法坛暂缓：' + (now?.missing?.join('、') || '条件未备'), '道胎暂缓');
+          return;
+        }
+        state().daoDeferred = false;
+        settleDaoTai();
+      }},
+      { title: '暂缓积蓄', desc: '暂不叩关，继续夺取权柄、洞天著法提升道慧命数；随时可在「重议求道胎」重新开坛。', fn() {
+        state().daoAsking = false;
+        state().daoDeferred = true;
+        api.addEvent(g.age, '', '你暂缓叩问道胎，收束金性继续积蓄权柄与道慧。日后可从纪事上方「重议求道胎」随时重开法坛。', '道胎暂缓');
+      }}
+    ]);
+  }
+
   // 年度结算末尾再询问，避免同年神通失养或其他决策覆盖弹窗。
   api.wrap('attemptGold', base => {
     settleGold = base;
@@ -115,11 +149,26 @@
       state().asking = true;
     };
   });
+  api.wrap('v38TryDaoTai', base => {
+    settleDaoTai = base;
+    return function (...args) {
+      if (!goldLord()) return base.apply(this, args);
+      const info = daoReadyInfo();
+      if (!info || !info.ready) return false;
+      if (state().daoDeferred) return false;
+      state().daoAsking = true;
+      return false;
+    };
+  });
   api.wrap('currentGateText', base => function (...args) {
     if (active() && api.G.realm === '筑基') return foundation();
     if (purple() && api.G.divines.length === 5) {
       const plan = gold();
       return '求金 · ' + (plan.ready ? (state().deferred ? '暂缓中，可重议' : '待开坛决断') : plan.missing.join(' · '));
+    }
+    if (goldLord()) {
+      const d = daoReadyInfo();
+      if (d?.ready) return '求道胎 · ' + (state().daoDeferred ? '暂缓积蓄中（可重议开坛）' : '条件俱足 · 待开坛决断') + ' · 成算' + pct(d.chance);
     }
     return base.apply(this, args);
   });
@@ -134,6 +183,9 @@
         report = '金性反噬 · 五法与空席均已核实，自身成算' + pct(rules.chance('gold')) + '。凝丹未成，尚未进入异道阻道判定。';
       } else if (reason.includes('求金') && reason.includes('阻道')) {
         report = '上修阻道 · 自身凝丹已过，异道真君出手截断金机，未能护住玄府。' + reason;
+      } else if (reason.includes('求道胎失败')) {
+        const d = typeof rules.daoInfo === 'function' ? rules.daoInfo() : null;
+        report = '成胎未竟 · 高境岁月与天地功绩俱足' + (d ? `（执掌本道权柄${d.native}道、外来${d.foreign}道，成算${pct(d.chance)}）` : '') + '，金性在成胎关头崩毁，神魂俱灭。';
       }
     }
     const result = base.apply(this, args);
@@ -155,7 +207,7 @@
   const prepare = api.$('#modPrepare');
   let resume = false;
   function refresh() {
-    const on = active() && ['筑基','紫府'].includes(api.G.realm);
+    const on = (active() && ['筑基','紫府'].includes(api.G.realm)) || goldLord();
     bar.hidden = !on;
     if (!on) { alert.hidden = true; return; }
     const g = api.G;
@@ -164,10 +216,21 @@
     if (danger.length) {
       alert.textContent = '灵髓告急 · ' + danger.map(r => r.path + '余' + r.have + '份／' + r.next + '年').join('、') + ' › 搜灵';
     }
-    const label = !purple() ? '叩紫府准备 · 失败身陨'
-      : (state().deferred ? '重议求金' : g.divines.length === 3 ? '参紫准备（三通→四通）' : '求金准备') +
+    let label = '';
+    if (goldLord()) {
+      const d = daoReadyInfo();
+      label = state().daoDeferred && d?.ready
+        ? `重议求道胎 · 成算${pct(d.chance)}`
+        : d?.ready
+          ? `求道胎决断 · 成算${pct(d.chance)}`
+          : `求道胎筹备 · 功绩${g.highRealm?.merit || 0}/1800`;
+    } else if (!purple()) {
+      label = '叩紫府准备 · 失败身陨';
+    } else {
+      label = (state().deferred ? '重议求金' : g.divines.length === 3 ? '参紫准备（三通→四通）' : '求金准备') +
         ' · ' + (state().auto ? '代采' + (g.resource < 20 || !patron() ? '暂停' : '中') : '搜灵') +
         (g.origin?.name === '金丹后裔' ? ' · 族藏' : '');
+    }
     if (prepare.textContent !== label) prepare.textContent = label;
   }
 
@@ -198,6 +261,16 @@
   }
 
   function planHtml() {
+    if (goldLord()) {
+      const d = daoReadyInfo();
+      const merit = api.G.highRealm?.merit || 0;
+      const years = Math.max(0, api.G.age - (api.G.highRealm?.startedAge ?? api.G.age));
+      return `<section><h3>求道胎筹备 · 成算 ${d ? pct(d.chance) : '—'}</h3>
+        <p>高境积行：${years} / 650 年 · 天地功绩：${merit} / 1800 · 权柄：本道 ${d?.native || 0} 道 / 外来 ${d?.foreign || 0} 道。</p>
+        <p>${d?.missing?.length ? '尚缺：' + esc(d.missing.join(' · ')) : '叩关条件已俱足。可随时开坛，亦可暂缓继续夺柄与洞天著法提升成算。'}。</p>
+        <p>提示：求道胎成算上限 28%，失败将金性崩毁、神魂俱灭；未点「开坛求道胎」前不会强行自动叩关。</p>
+        ${d?.ready ? '<button id="modReopenDao">重议求道胎</button>' : ''}</section>`;
+    }
     if (!purple()) return '<section><h3>' + foundation() + '</h3>四品根本法、两万四千真元齐备后定五法，三年后自动叩关。失败则仙基崩解，身死道消。</section>';
     const plan = gold(), div = rules.divine();
     return `<section>${div ? `<h3>${div.n === 4 ? '参紫 · 三通至四通' : '第' + div.n + '神通'}</h3>
@@ -208,10 +281,10 @@
 
   function draw() {
     panel.innerHTML = `<header><b>修行筹备 · 资粮 ${Math.floor(api.G.resource)}</b><button id="modDone">返回</button></header>
-      ${purple() ? supplyHtml() : ''}${planHtml()}${vaultHtml()}`;
+      ${purple() ? supplyHtml() : ''}${planHtml()}${purple() ? vaultHtml() : ''}`;
   }
   function open() {
-    if (!active() || clock.pending || panel.open) return;
+    if ((!active() && !goldLord()) || clock.pending || panel.open) return;
     resume = !clock.paused;
     api.setPaused(true);
     draw();
@@ -228,6 +301,11 @@
     const b = e.target.closest('button');
     if (!b || b.disabled || !panel.open) return;
     if (b.id === 'modDone') return close();
+    if (b.id === 'modReopenDao') {
+      close();
+      confirmDaoTai();
+      return;
+    }
     if (!purple()) return;
     const { gather, book, kind, pay } = b.dataset;
     if (b.id === 'modReopen') {
@@ -256,10 +334,12 @@
     const age = api.G?.age, result = base.apply(this, args);
     if (age !== api.G?.age || hook === 'v45Restore') refresh();
     if (purple() && state().asking && !clock.pending && !panel.open) confirmGold();
+    if (goldLord() && state().daoAsking && !clock.pending && !panel.open) confirmDaoTai();
     return result;
   });
   window.__XJ_MOD_PRACTICE = { beforeUpkeep };
   // runtime 的自动读档微任务可能早于独立插件加载。
   refresh();
   if (purple() && state().asking && !clock.pending) confirmGold();
+  if (goldLord() && state().daoAsking && !clock.pending) confirmDaoTai();
 })();

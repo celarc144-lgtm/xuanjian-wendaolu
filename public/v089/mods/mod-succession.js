@@ -637,11 +637,19 @@
   }
 
   // 全局修复弹窗 Escape 关闭 & 关闭按钮委托（排除必须抉择的 #modal-choice）
+  function safeCloseModal(modal) {
+    if (!modal || modal.id === 'modal-choice') return;
+    if (modal.id && modal.id.startsWith('modal-') && typeof api.closeModal === 'function') {
+      api.closeModal(modal.id.slice(6));
+    }
+    modal.classList.remove('open');
+  }
+
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     const openModals = [...document.querySelectorAll('.modal.open')].filter((m) => m.id !== 'modal-choice');
     const topModal = openModals[openModals.length - 1];
-    if (topModal) topModal.classList.remove('open');
+    if (topModal) safeCloseModal(topModal);
   });
 
   document.addEventListener('click', (e) => {
@@ -649,7 +657,7 @@
     if (!closeBtn) return;
     const modal = closeBtn.closest('.modal');
     if (modal && modal.id !== 'modal-choice') {
-      modal.classList.remove('open');
+      safeCloseModal(modal);
     }
   });
 

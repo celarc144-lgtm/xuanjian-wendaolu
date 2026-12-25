@@ -484,7 +484,7 @@ function techniqueOpportunityYear(){
    let p=.004+(G.hasMentor?.003:0)+G.familyLevel*.0025+(G.sect?.006:0)+(G.resource>=techniqueCost(6)?.003:0)+G.fortune/40000+G.daoHui/50000;
    if(chance(clamp(p,.004,.04)))acquireTechnique(6,weighted(techniqueSourceOptions(6)));return;
  }
- const cap=REALM_GRADE_CAP[G.realm]||1;
+ const cap=G.realm==='紫府'?5:(REALM_GRADE_CAP[G.realm]||1);
  if(G.techGrade<cap){
    const next=G.techGrade+1,base=({2:.035,3:.026,4:.018,5:.009})[next]||0,cost=techniqueCost(next);
    let p=base+(G.hasMentor?.010:0)+G.familyLevel*.0035+(G.sect?.010:0)+(G.resource>=cost?.003:0)+G.fortune/30000;
@@ -2611,7 +2611,7 @@ function v43DaoUi(){
 }
 
 const v43ModalBase=openModal;
-openModal=function(name){if(['profile43','dao43'].includes(name)){if(!G||name==='dao43'&&G.realm!=='道胎')return;setPaused(true);$('#modal-'+name).classList.add('open');if(name==='profile43')v43ProfileUi();else v43DaoUi();return}return v43ModalBase(name)};
+openModal=function(name){if(['profile43','dao43'].includes(name)){if(!G||name==='dao43'&&G.realm!=='道胎')return;try{v48BeginModal?.()}catch{};stopTimer();paused=true;$('#modal-'+name).classList.add('open');if(name==='profile43')v43ProfileUi();else v43DaoUi();return}return v43ModalBase(name)};
 const v43HighUiBase=v41HighUi;
 v41HighUi=function(){v43HighUiBase();const el=$('#v41HighContent');for(const n of el.querySelectorAll('button,h4,p'))n.textContent=n.textContent.replace(/起局35资粮/g,'道场供给').replace(/ · 20资粮/g,' · 道场调度').replace(/后续阶段各耗15资粮/g,'后续灵材由道场按期供给');};
 const v43ProgressBase=progressInfo;
@@ -7030,7 +7030,7 @@ let flushSave = null;
     }
     modal.classList.add('open');
     const btn=document.querySelector('#pauseBtn');if(btn)btn.textContent='▶ 继续';
-    const act=document.querySelector('#actionText');if(act)act.textContent=/求金决断/.test(title)?'请决断是否开坛求金。':/五法|闰入/.test(String(title||''))?'正在择定紫府五法位序。':/山门|宗名/.test(String(title||''))?'正在择定山门。':'正在择定道途。';
+    const act=document.querySelector('#actionText');if(act)act.textContent=/求道胎决断/.test(title)?'请决断是否开坛求道胎。':/求金决断/.test(title)?'请决断是否开坛求金。':/五法|闰入/.test(String(title||''))?'正在择定紫府五法位序。':/山门|宗名/.test(String(title||''))?'正在择定山门。':'正在择定道途。';
     scheduleSave(true);startTimer();return true;
   }
   showChoiceRaw=function(title,text,choices){
@@ -7716,7 +7716,7 @@ let flushSave = null;
   /* 服气定途、叩紫府定五法求果/余/闰、闰入道途都属于低频关键选择，允许遮罩弹窗。 */
   v78IsPathChoice=function(title){
     const t=String(title||'');
-    return /求金决断|采气定途|(?:感炁|采气).*选择道途|(?:叩紫府|参紫)\s*[·・]?\s*定五法|选择闰入道途|紫府立道\s*[·・]?\s*选择山门|^择定山门$|亲题宗名\s*[·・]?\s*自立山门|重题山门\s*[·・]?\s*宗门改名/.test(t);
+    return /求道胎决断|求金决断|采气定途|(?:感炁|采气).*选择道途|(?:叩紫府|参紫)\s*[·・]?\s*定五法|选择闰入道途|紫府立道\s*[·・]?\s*选择山门|^择定山门$|亲题宗名\s*[·・]?\s*自立山门|重题山门\s*[·・]?\s*宗门改名/.test(t);
   };
 
   /* 已经亲题并创建自己的宗门后，任何遗留 sectChoice 都必须清掉，禁止重复要求题名。 */
@@ -8570,7 +8570,7 @@ function v86AnnualFactor(c=G){
    else if(r==='胎息')f=.92;
    else if(r==='练气')f=.86;
    else if(r==='筑基')f=.76;
-   else if(r==='紫府')f=.68;
+   else if(r==='紫府')f=player?.82:.68;
    else f=.86;
  }else{
    f=v35Tier(r)>=4?.78:.90;
@@ -9185,7 +9185,8 @@ window.__XJ_MOD_API = {
     chance: kind => v45BreakChance(G.apt,kind),
     risk: () => v89Blockers(G.path.name,G).length ? V89_PLAYER_OBSTRUCT : 0,
     seat: structure => v36SeatCheck(structure),
-    structure: () => goldStructure()
+    structure: () => goldStructure(),
+    daoInfo: () => v62DaoInfo()
   },
   wrap(name, factory) {
     if (name === 'newGame') { const base = newGame; newGame = factory(base); }
@@ -9200,6 +9201,7 @@ window.__XJ_MOD_API = {
     else if (name === 'randomEvent') { const base = randomEvent; randomEvent = factory(base); }
     else if (name === 'v45Restore') { const base = v45Restore; v45Restore = factory(base); }
     else if (name === 'attemptGold') { const base = attemptGold; attemptGold = factory(base); }
+    else if (name === 'v38TryDaoTai') { const base = v38TryDaoTai; v38TryDaoTai = factory(base); }
     else if (name === 'currentGateText') { const base = currentGateText; currentGateText = factory(base); }
     else if (name === 'childhoodGate') { const base = childhoodGate; childhoodGate = factory(base); }
     else throw new Error('Unknown hook: ' + name);
