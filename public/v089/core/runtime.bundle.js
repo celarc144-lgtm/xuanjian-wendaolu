@@ -6979,6 +6979,7 @@ let flushSave = null;
   function v78ShowPathChoiceModal(title,text,choices,token){
     // 服气/采气定途是一生仅触发一次的根本道途选择：允许遮罩弹窗，避免页内决策栏挤压主布局。
     if(decisionDock){decisionDock.innerHTML='';decisionDock.hidden=true}
+    const wasManualPaused=!!G?.v48ManualPaused;
     decisionCustom=null;gate=true;if(G)G.choicePending=true;
     paused=true;if(G)G.v48ManualPaused=true;
     try{v48BeginModal?.()}catch{}
@@ -6995,8 +6996,15 @@ let flushSave = null;
         if(token!==decisionToken)return;
         modal.classList.remove('open');
         try{c.fn?.()}catch(e){console.error('[v0.8.0] 道途选择失败',e);toast('道途选择结算出现异常，当前状态已保留')}finally{
-          modal.classList.remove('v78-path-choice');
-          if(token===decisionToken)clearDecision(token);
+          // 只有当 c.fn() 没有打开新的子决策（如 参紫->执闰->选择闰入道途）时，才清理样式并解除决策锁！
+          if(token===decisionToken){
+            modal.classList.remove('v78-path-choice');
+            clearDecision(token);
+            if(G)G.v48ManualPaused=wasManualPaused;
+            if(!wasManualPaused)setPaused(false);
+          }else if(modal.classList.contains('open')){
+            modal.classList.add('v78-path-choice');
+          }
           render();scheduleSave(true);startTimer();
         }
       };
@@ -7096,6 +7104,20 @@ let flushSave = null;
   stopTimer=function(){loopToken++;if(timer!=null){clearTimeout(timer);clearInterval(timer);timer=null}};
   setPaused=function(v){
     paused=!!v;if(G)G.v48ManualPaused=paused;
+    // 防隐身死锁自救：若点继续时仍卡在 choicePending/gate，但屏幕上既没弹窗也没页内决策栏，自动重新唤出或解卡
+    if(!paused&&G?.alive&&(G.choicePending||gate)){
+      const modal=document.querySelector('#modal-choice');
+      const dockVisible=!!(decisionDock&&!decisionDock.hidden&&decisionDock.children.length>0);
+      const modalVisible=!!(modal&&modal.classList.contains('open')&&modal.classList.contains('v78-path-choice'));
+      if(!dockVisible&&!modalVisible){
+        if(modal&&modal.querySelector('#choiceList')?.children.length>0){
+          modal.classList.add('v78-path-choice','open');
+          paused=true;G.v48ManualPaused=true;
+        }else{
+          clearDecision();
+        }
+      }
+    }
     const btn=$('#pauseBtn');if(btn)btn.textContent=paused?'▶ 继续':'⏸ 暂停';
     const act=$('#actionText');if(act)act.textContent=paused?'岁序暂止。':(G?.choicePending?'等待页内决策。':currentGateText());
     if(G?.alive)startTimer();scheduleSave(false);
@@ -8954,7 +8976,7 @@ const v89WorldBase=advanceWorldSimulation;
 advanceWorldSimulation=function(...args){const r=v89WorldBase.apply(this,args);v89AmbientFailedGoldPulse();v89GoldEvilPulse();return r};
 
 const v89RestoreBase=v45Restore;
-v45Restore=function(...args){const ok=v89RestoreBase.apply(this,args);if(ok){v89State();try{window.__xjDebug?.v71?.invalidate?.()}catch{}if(G?.alive&&G.realm==='胎息'&&G.wheels>=6&&G.essence>=ESSENCE_THRESH.练气&&!G.path&&!document.querySelector('#modal-choice.open')){G.choicePending=false;gate=false;setTimeout(()=>{try{v44ChoosePath();render();}catch{}},80)}}return ok};
+v45Restore=function(...args){const ok=v89RestoreBase.apply(this,args);if(ok){v89State();try{window.__xjDebug?.v71?.invalidate?.()}catch{}if(G?.alive){const modalOpen=!!document.querySelector('#modal-choice.v78-path-choice.open');const dockEl=document.querySelector('#v76DecisionDock');const dockOpen=!!(dockEl&&!dockEl.hidden&&dockEl.children.length>0);if(!modalOpen&&!dockOpen){if(G.realm==='胎息'&&G.wheels>=6&&G.essence>=ESSENCE_THRESH.练气&&!G.path){G.choicePending=false;gate=false;setTimeout(()=>{try{v44ChoosePath();render();}catch{}},80)}else if(G.realm==='筑基'&&G.path&&G.essence>=ESSENCE_THRESH.紫府&&G.techGrade>=4&&!v43State?.().aim){G.choicePending=false;gate=false;setTimeout(()=>{try{v43AimChoice();render();}catch{}},80)}else if(G.choicePending||gate){G.choicePending=false;gate=false}}}}return ok};
 const v89NewGameBase=newGame;
 newGame=function(...args){const r=v89NewGameBase.apply(this,args);if(G?.world)G.world.v89={version:89,obstructions:[],goldEvils:[],evilArchive:[],lastAmbientFailYear:-999,lastEvilPulseYear:-999};return r};
 
