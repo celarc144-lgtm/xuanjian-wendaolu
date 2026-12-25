@@ -326,6 +326,18 @@
     G.age = newAge;
     G.bodyEpochStart = 0;
     G.origin = inheritedOrigin;
+    // 个人的差事、代采委托与开坛意愿不沿袭。亲传门人不继承血缘法藏。
+    G.modPractice = null;
+    G.modClanVault = null;
+    G.modQiPath = newPathObj?.name || null;
+    if (candidate.isDisciple) {
+      G.modJindanOrigin = null;
+      G.origin = api.ORIGINS.find(o => o.name === '宗门治下') || { name: '宗门治下', family: 1 };
+    }
+    if (G.v76) {
+      G.v76.materialLastAge = -999;
+      G.v76.gatherYears = {};
+    }
     G.apt = newApt;
     G.aptName = api.APT[newApt]?.name || candidate.aptName || '中资';
     G.talent = api.talentScore(newApt);

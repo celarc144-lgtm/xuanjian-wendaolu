@@ -4096,7 +4096,7 @@ function v58ResearchInfo(){const r=v58Research(),stats=v57Stats(),missing=[];if(
 function v58SetQiu(source){if(G.qiuJin)return false;G.qiuJin=true;v58Research().progress=100;unlock('qj');addEvent(G.age,'major',`${G.name}从${source}贯通${G.path.name}求金法；下一步将五品主法推至六品，登金仍需真元、合法五法与空席。`,'求金法功成');v58ArchivePlayer();return true}
 function v58SetSix(source){if(G.sixGrade)return false;G.sixGrade=true;G.techGrade=6;G.techName=G.path.name+'六品真经';G.techniqueHistory.push({age:G.age,grade:6,source});v58Research().sixProgress=100;unlock('six');addEvent(G.age,'major',`${G.name}依${source}贯通六品主法，原有四部五品映射法俱在。求金成败另行判定。`,'六品贯通');v58ArchivePlayer();return true}
 qiuJinStage=function(){if(!G?.alive)return;const info=v58ResearchInfo(),r=info.r;if(info.reason)return;
- if(!G.qiuJin&&!window.__XJ_MOD_ORIGINS?.sameLineage()){
+ if(!G.qiuJin&&!window.__XJ_MOD_ORIGINS?.sameLineage?.()){
    if(G.sixGrade)v58SetQiu('已成的六品主法法理');
    else if(v58HasFamilyLaw(G.path.name,'gold'))v58SetQiu('本族同道求金法藏');
  }
@@ -7160,7 +7160,7 @@ let flushSave = null;
   }
   function divineUpkeepPulse(){
     if(!G?.alive||v35Tier(G.realm)<4||!G.divines?.length)return;ensureDivineUpkeep();
-    window.__XJ_MOD_PRACTICE?.beforeUpkeep();
+    window.__XJ_MOD_PRACTICE?.beforeUpkeep?.();
     // 每年最多处理两门到期神通，避免旧档迁移后同岁集中结算。
     let budget=2;
     for(let i=G.divines.length-1;i>=0&&budget>0;i--){const d=G.divines[i];if(G.age<(d.v76NextUpkeep||Infinity))continue;budget--;const path=d.path||G.path?.name,interval=d.v76UpkeepInterval||divineInterval(d);

@@ -1,0 +1,39 @@
+#modPracticeBar[hidden], #modSupplyAlert[hidden] {display:none!important}
+#modPracticeBar {margin:8px 0}
+#modPrepare, #modSupplyAlert, #modPracticePanel button {
+  font:inherit; font-size:13px; line-height:1.5; cursor:pointer; border:1px solid #ae9562;
+  color:#285744; background:#f8f4e8; border-radius:7px; padding:6px 10px;
+}
+#modPrepare {width:100%;font-weight:bold}
+#modSupplyAlert, #modPracticePanel #modReopen {
+  background:#8b251c; color:#ffeda9; border:1px solid #f0c66d; font-weight:bold;
+  box-shadow:0 0 0 2px #b9762826;
+}
+#modSupplyAlert {font-size:12px; padding:4px 8px}
+#game .timeline-top:has(#modSupplyAlert:not([hidden])) {flex-wrap:wrap;height:auto;gap:6px}
+#game .timeline-top:has(#modSupplyAlert:not([hidden])) h3 {display:none}
+#modPracticePanel {
+  box-sizing:border-box; margin:auto; width:min(540px,94vw); max-height:88dvh; padding:0 20px 14px;
+  background:#fcf9ef; color:#243d33; border:1px solid #aa935e; border-radius:12px;
+  font-size:14px; line-height:1.65; overscroll-behavior:contain;
+}
+#modPracticePanel::backdrop {background:#132d27a3}
+#modPracticePanel header, #modPracticePanel .mp-row {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#modPracticePanel header {position:sticky;top:0;background:#fcf9ef;justify-content:space-between;padding:12px 0}
+#modPracticePanel section {padding:10px 0;border-top:1px solid #bcab805e}
+#modPracticePanel h3 {font-size:15px;margin:4px 0;color:#285744}
+#modPracticePanel p {margin:6px 0;color:#596458;font-size:13px}
+#modPracticePanel .mp-row {margin:6px 0}
+#modPracticePanel span {margin-right:auto}
+#modPracticePanel .mp-red {color:#a32116;font-weight:bold}
+#modPracticePanel button:disabled {opacity:.58;cursor:default}
+#modPracticePanel button[aria-pressed="true"], #modPracticePanel button:enabled:hover,
+#modPrepare:hover {background:#285744;color:#fff7d7}
+
+#game .timeline-top:has(#modPracticeBar:not([hidden])) {flex-wrap:wrap;gap:6px;height:auto}
+#game .timeline-top:has(#modPracticeBar:not([hidden])) small {display:none}
+#modPracticeBar {margin:0}
+#modPrepare {font-size:12px; padding:5px 8px}
+@media (max-width: 640px) {
+  #game .timeline-top:has(#modPracticeBar:not([hidden])) h3 {display:none}
+}

@@ -252,7 +252,7 @@
     if (!info) return { alive: false, info: null };
     const kinAnc = G.social?.kin?.find((k) => k.modIsJindanAncestor || k.name === info.ancestorName);
     const worldAnc = G.world?.cultivators?.find((c) => c.id === info.worldActorId || c.name === info.ancestorName);
-    const alive = Boolean((kinAnc ? kinAnc.alive : true) && (worldAnc ? worldAnc.alive : true));
+    const alive = info.ancestorAlive !== false && kinAnc?.alive !== false && worldAnc?.alive !== false;
     // 双向同步死亡状态
     if (!alive) {
       if (kinAnc) kinAnc.alive = false;
@@ -260,6 +260,86 @@
       info.ancestorAlive = false;
     }
     return { alive, info };
+  }
+
+  // 功劳归个人，同道只授法，不授神通、六品或席位。
+  function sameLineage() {
+    const g = api.G, path = g?.modJindanOrigin?.ancestorPath;
+    return !!path && g.origin?.name === '金丹后裔' && g.system === '紫府金丹'
+      && g.path?.name === path && (g.modQiPath || g.path.name) === path;
+  }
+
+  function vaultAccess() {
+    const g = api.G;
+    if (!g?.alive || g.origin?.name !== '金丹后裔') return '非真君血亲';
+    if (g.realm !== '紫府') return '亲证紫府后方可请法';
+    if (!sameLineage()) return '须采气修习老祖本道';
+    const { alive, info } = getAncestorStatus(g);
+    const elder = g.world?.cultivators?.find(c => info.worldActorId
+      ? c.id === info.worldActorId : c.name === info.ancestorName);
+    if (!alive || !elder?.alive || elder.realm !== '金丹'
+        || (elder.path?.name || elder.path) !== info.ancestorPath) return '同道金丹老祖已不在位，族藏封存';
+    return '';
+  }
+
+  function vault() {
+    const g = api.G, locked = vaultAccess();
+    if (locked) return { locked };
+    const state = g.modClanVault ||= { merit: 0, due: null };
+    const books = api.practice.manuals();
+    const next = g.divines.length < 5 && api.practice.options().find(o =>
+      o.path === g.path.name && !books.some(b => b.kind === 'five' && b.path === o.path && b.name === o.name));
+    const offers = [];
+    if (next && !api.practice.divine()?.book) {
+      offers.push({ kind: 'five', name: next.name, cost: 160, merit: 1 });
+    }
+    if (!g.qiuJin) offers.push({ kind: 'gold', name: g.path.name + '求金法', cost: 480, merit: 3 });
+    return { ...state, offers };
+  }
+
+  function commission() {
+    const g = api.G, v = vault();
+    if (v.locked || v.due != null || g.resource < 40 || !v.offers.length) return false;
+    g.resource -= 40;
+    g.modClanVault.due = g.age + 18;
+    api.addEvent(g.age, '', '奉老祖法旨巡守族中灵脉，备资粮40，十八年后复命。', '奉命巡脉');
+    return true;
+  }
+
+  function settleCommission() {
+    const g = api.G, v = g.modClanVault;
+    if (v?.due == null || g.age < v.due) return;
+    v.due = null;
+    if (vaultAccess()) {
+      api.addEvent(g.age, '', '巡脉归来，族藏已封，未得记功。', '差事中止');
+      return;
+    }
+    v.merit++;
+    api.addEvent(g.age, 'good', '巡护灵脉满十八年，掌库族老记功一笔，可回族中请法。', '巡脉复命');
+  }
+
+  function redeem(kind, name, payment) {
+    const g = api.G, v = vault();
+    const offer = v.offers?.find(o => o.kind === kind && o.name === name);
+    if (!offer || !['merit', 'resource'].includes(payment)) return false;
+    const merit = payment === 'merit', price = merit ? offer.merit : offer.cost;
+    if ((merit ? v.merit : g.resource) < price) return false;
+    const path = g.path.name;
+    if (kind === 'gold' && !api.practice.learnGold('本族真君法藏')) return false;
+    if (merit) g.modClanVault.merit -= price;
+    else g.resource -= price;
+    const books = api.practice.manuals();
+    if (!books.some(b => b.path === path && b.name === name && b.kind === kind)) {
+      books.push({ key: ['祖传', path, kind, name].join('|'), kind, path, name });
+    }
+    if (kind === 'five') {
+      if (g.techGrade < 5) { g.techGrade = 5; g.techName = path + '五品真篇'; }
+      const known = new Set(g.divines.filter(d => d.path === path).map(d => d.name));
+      for (const b of books) if (b.path === path && b.kind === 'five') known.add(b.name);
+      g.fiveTechniques = Math.max(g.fiveTechniques || 0, Math.min(5, known.size));
+    }
+    api.addEvent(g.age, 'good', `以${price}${merit ? '功' : '资粮'}从族库请得「${name}」。`, '族藏请法');
+    return true;
   }
 
   function runJindanBloodlinePulse() {
@@ -398,6 +478,7 @@
     const r = base.apply(this, args);
     try {
       runJindanBloodlinePulse();
+      settleCommission();
     } catch (e) {
       console.warn('[mod-origins] pulse err:', e);
     }
@@ -405,7 +486,8 @@
   });
 
   window.__XJ_MOD_ORIGINS = {
-    version: '1.0',
+    version: '1.1',
+    sameLineage, vault, commission, redeem,
     renderOriginSelector,
     setSelectedOrigin,
   };
