@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>玄鉴仙族模拟器 v0.8.9 · 问道扩充版</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f6f1e4'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%239b7438' stroke-width='3.5'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%232e5c52' opacity='.18'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-size='26' fill='%232e5c52' font-family='serif'%3E%E9%89%B4%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles/base-v089.css" />
   <link rel="stylesheet" href="styles/mod-plus.css" />
 </head>
@@ -125,7 +126,7 @@
 <div class="modal" id="modal-settings"><div class="modal-card">
 <button class="close" data-close="">×</button><h3>设置</h3>
 <div class="setting-row"><span>岁序速度 <small id="speedSettingLabel" style="color:var(--muted)">0.06 秒 / 步</small></span><input id="speedRange" max="600" min="10" step="10" type="range" value="60"/></div>
-<div class="setting-row"><span><b>自动采气定途</b><div class="switch-note">开启后不暂停弹窗，按当世灵机权重自动择一路，适合连续快速模拟。</div></span><button class="switch on" id="autoQiSwitch"><i></i></button></div>
+<div class="setting-row"><span><b>自动采气定途</b><div class="switch-note">默认关闭（六轮圆满时弹出手选道途窗）；开启后按当世灵机权重自动择一路，适合挂机快进。</div></span><button class="switch" id="autoQiSwitch"><i></i></button></div>
 <div class="setting-row"><span>轻音效</span><button class="switch on" id="soundSwitch"><i></i></button></div>
 <div class="setting-row"><span>自动滚动人生录</span><button class="switch on" id="scrollSwitch"><i></i></button></div>
 <button class="ghost" id="ultraBtn" style="width:100%;margin-top:10px">⚡ 切到极速 0.01秒 / 步</button>

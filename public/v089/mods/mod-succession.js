@@ -156,6 +156,7 @@
     if (!G || !candidate) return false;
 
     api.stopTimer();
+    try { api.clearDecision?.(); } catch {}
 
     const oldYear = api.worldYear();
     const oldAge = G.age || 0;
@@ -315,8 +316,9 @@
 
     // 5) 切换主角本体属性 + 继承合理家业遗产
     const newApt = api.clamp(candidate.apt || 3, 1, 6);
-    const newPathObj = candidate.pathName ? api.pathByName(candidate.pathName) : null;
     const newTier = api.v35Tier(newRealm);
+    const rawPathObj = candidate.pathName ? api.pathByName(candidate.pathName) : null;
+    const newPathObj = rawPathObj || (newTier >= 2 ? (G.path || api.pathByName(G.modJindanOrigin?.ancestorPath) || api.PATHS[0]) : null);
 
     G.modGeneration = oldGen + 1;
     G.name = candidate.name;
@@ -335,7 +337,8 @@
     G.qi = newPathObj?.qi || null;
     G.essence = defaultEssenceForRealm(newRealm);
     G.wheels = newTier >= 2 ? 6 : newTier === 1 ? api.rand(2, 5) : 0;
-    G.foundation = newTier >= 3 ? `${newPathObj?.name || '本脉'}仙基` : null;
+    const firstUpper = newPathObj?.name === '青宣' ? '玄羊子' : (newPathObj?.upper?.[0] || `${newPathObj?.name || '本脉'}真意`);
+    G.foundation = newTier >= 3 ? { name: firstUpper, type: '上位', path: newPathObj?.name || '明阳' } : null;
     G.maxLife = Math.max(newAge + 25, newCap);
     G.injury = 0;
     G.alive = true;
@@ -344,9 +347,11 @@
     G.v40PeakRealm = newRealm;
     G.nearDeath = false;
     G.choicePending = false;
+    G.v48ManualPaused = false;
 
     // 个人高阶位格归零（须由新主角自己去证！）
-    G.divines = newTier >= 4 ? [newPathObj?.name ? `${newPathObj.name}初通` : '初炼神通'] : [];
+    G.divines = newTier >= 4 ? [{ name: firstUpper, type: '上位', path: newPathObj?.name || '明阳' }] : [];
+    G.fiveTechniques = newTier >= 4 ? 1 : 0;
     G.qiuJin = false;
     G.qiuJinFails = 0;
     G.sixGrade = false;
@@ -363,6 +368,23 @@
     G.entered = { [newRealm]: newAge };
     G.hasMentor = newTier >= 1 || oldTier >= 2;
     G.techGrade = Math.min(Math.max(1, newTier + 1), Math.max(1, G.techGrade || 1));
+
+    // 重置前代个人子系统进度，避免影响新主角选道途、定五法或参悟神通
+    if (G.v43 && typeof G.v43 === 'object') {
+      G.v43.aim = null;
+      G.v43.honor = '';
+      G.v43.goldName = '';
+      G.v43.dual = null;
+    }
+    if (G.v44 && typeof G.v44 === 'object') {
+      G.v44.pathOptions = null;
+      G.v44.pathChosen = Boolean(newPathObj);
+      G.v44.childhood = newTier >= 1;
+      G.v44.jobs = [];
+    }
+    if (G.v57 && typeof G.v57 === 'object') {
+      G.v57.divine = null;
+    }
 
     // 合理继承灵石、丹药与传世宝物
     G.resource = Math.max(40, Math.round(oldResource * 0.65));
@@ -390,6 +412,8 @@
     G.cool = {};
     if (G.v45 && typeof G.v45 === 'object') {
       G.v45.lastChild = newAge - 15;
+      G.v45.aimReady = 0;
+      G.v45.lackLaw = -999;
     }
     if (G.v88 && typeof G.v88 === 'object') {
       G.v88.seasonIndex = -1;

@@ -174,14 +174,14 @@ const GROUP_PHENOMENA={
 
 
 const ACHS=[
- ['first','初闻仙道','踏入胎息境'],['qi','一口灵气','完成采气并定下道途'],['foundation','筑我仙基','成就筑基'],['purple','参紫仙槛','成就紫府'],
+ ['first','初闻仙道','踏入胎息境'],['qi','一口灵气','完成采气并定下道途'],['foundation','筑我仙基','成就筑基'],['purple','紫府洞开','成就紫府'],
  ['five','五神通俱','一世修得五门神通'],['qj','求金有法','获得求金法'],['six','六品圆成','修成一部六品功法'],['gold','金性不朽','证得金丹'],['dao','道胎显世','证得道胎'],
- ['lone','白手筑基','以山野散户出身成就筑基'],['treasure','灵宝护身','炼成或获得紫府灵宝'],['century','百年修行','寿逾百岁'],['survivor','死劫余生','在重伤事件中幸存'],['remote','旁枝入位','以结构远亲神通证得闰位'],['zifu4','上佳参紫','以上佳天资真正踏入参紫仙槛'],['manypaths','百世问道','累计体验五种不同道途']
+ ['lone','白手筑基','以山野散户出身成就筑基'],['treasure','灵宝护身','炼成或获得紫府灵宝'],['century','百年修行','寿逾百岁'],['survivor','死劫余生','在重伤事件中幸存'],['remote','旁枝入位','以结构远亲神通证得闰位'],['zifu4','上佳开府','以上佳天资真正踏入紫府仙槛'],['manypaths','百世问道','累计体验五种不同道途']
 ];
-const defaultMeta={level:1,xp:0,runs:0,best:'凡俗',ach:[],history:[],paths:[],settings:{speed:60,sound:true,autoscroll:true,autoQi:true}};
+const defaultMeta={level:1,xp:0,runs:0,best:'凡俗',ach:[],history:[],paths:[],settings:{speed:60,sound:true,autoscroll:true,autoQi:false}};
 let meta=loadMeta(),G=null,timer=null,paused=false,audio=null;
 
-function loadMeta(){try{let v=JSON.parse(localStorage.getItem('xuanjian_meta_v3')||localStorage.getItem('xuanjian_meta_v2')||localStorage.getItem('xuanjian_meta_v1'));return Object.assign(structuredClone(defaultMeta),v||{},{settings:Object.assign({},defaultMeta.settings,v?.settings||{})})}catch{return structuredClone(defaultMeta)}}
+function loadMeta(){try{let v=JSON.parse(localStorage.getItem('xuanjian_meta_v3')||localStorage.getItem('xuanjian_meta_v2')||localStorage.getItem('xuanjian_meta_v1'));const out=Object.assign(structuredClone(defaultMeta),v||{},{settings:Object.assign({},defaultMeta.settings,v?.settings||{})});if(!out.vModManualQiV1){out.settings.autoQi=false;out.vModManualQiV1=true;try{localStorage.setItem('xuanjian_meta_v3',JSON.stringify(out))}catch{}}return out}catch{return structuredClone(defaultMeta)}}
 function saveMeta(){try{localStorage.setItem('xuanjian_meta_v3',JSON.stringify(meta))}catch{}}
 function xpNeed(lv){return 70+lv*24}
 function levelUpCheck(){let up=0;while(meta.xp>=xpNeed(meta.level)){meta.xp-=xpNeed(meta.level);meta.level++;up++}if(up)toast(`玩家等级提升至 Lv.${meta.level}`)}
@@ -505,8 +505,11 @@ function 胎息Year(){
 function availablePaths(){
  let y=worldYear();let w=PATHS.filter(p=>p.selectable!==false&&pathEraAvailable(p,y)).map(p=>({v:p,w:p.weight||1}));
  const origin=G.origin.name;
- w.forEach(x=>{if(origin==='湖畔小族'&&['太阴','渌水','府水','坎水'].includes(x.v.name))x.w+=1.15;if(origin==='宗门治下')x.w+=.22;if(origin==='世家支脉'&&['明阳','兑金','正木','宣土'].includes(x.v.name))x.w+=.65;if(origin==='真人后裔')x.w+=.42});
- const chosen=[];while(chosen.length<4&&w.length){const p=weighted(w);chosen.push(p);w=w.filter(x=>x.v!==p)}return chosen;
+ w.forEach(x=>{if(origin==='湖畔小族'&&['太阴','渌水','府水','坎水'].includes(x.v.name))x.w+=1.15;if(origin==='宗门治下')x.w+=.22;if(origin==='世家支脉'&&['明阳','兑金','正木','宣土'].includes(x.v.name))x.w+=.65;if(origin==='真人后裔'||origin==='金丹后裔')x.w+=.42});
+ const chosen=[];
+ const ancPath=G?.modJindanOrigin?.ancestorPath;
+ if(ancPath){const ancItem=w.find(x=>x.v.name===ancPath);if(ancItem){chosen.push(ancItem.v);w=w.filter(x=>x.v!==ancItem.v)}}
+ while(chosen.length<6&&w.length){const p=weighted(w);chosen.push(p);w=w.filter(x=>x.v!==p)}return chosen;
 }
 function commitQiChoice(p){G.path=p;G.qi=p.qi;G.essence=Math.max(0,G.essence-ESSENCE_THRESH.练气);G.techName=`${p.name}采气法`;enterRealm('练气');G.choicePending=false;unlock('qi');trackPath(p.name);addEvent(G.age,'major',`你寻得「${p.qi}」，一口服下，自此定入${p.name}道。${p.lore}`,'服气');if(p.method)addEvent(G.age,'good',`随后所得传法以${p.method}为本命核心，你由此辨明本道更深处的修持方向。`,'本命核心');setPaused(false)}
 function offerQiChoice(){
@@ -528,10 +531,10 @@ function 筑基Year(){
  let p=-.12+.0045*G.fortune+.020*G.apt+.0008*G.wisdom+.0006*G.daoHui+G.purpleAid+(G.hasMentor?.035:0)+(G.familyLevel>=2?.025:0)+(G.world.opened.has(G.path.name)?.05:0)+(v35PathInfluence(G.path.name)-100)/1100+clamp((readiness-55)/650,-.025,.07);
  let pill='';if(pillCount('开府丹')&&consumePill('开府丹')){p+=.08;pill='，并服下一枚开府丹'}
  p=clamp(p,.10,.72);
- addEvent(G.age,'major',`真元已至${Math.round(G.essence)}，主功法${GRADE_NAMES[G.techGrade]}${pill}。你封闭洞府，第一次也是唯一一次真正叩击紫府仙槛。`,'参紫');
+ addEvent(G.age,'major',`真元已至${Math.round(G.essence)}，主功法${GRADE_NAMES[G.techGrade]}${pill}。你封闭洞府，第一次也是唯一一次真正叩击紫府仙槛。`,'叩紫府');
  if(chance(p)){
    enterRealm('紫府');G.divines=[{name:G.foundation.name,type:'上位',path:G.path.name}];G.lastDivine=G.age;if(G.techGrade>=5)G.fiveTechniques=Math.max(1,G.fiveTechniques);G.fortune=G.fortune+rand(8,18);addEvent(G.age,'major',`紫府洞开，旧日仙基「${G.foundation.name}」化作第一神通。手中主法仍止于${GRADE_NAMES[G.techGrade]}，往后的路还要再访高门旧府，求取真正的上乘传承。`,'真人');addCoreEvent(G.age,`【紫府异象】${purpleVision(G.path,G.name)} 异象横过山川，附近宗门、世家与散修皆知一位真人今日开府。`,'紫府异象');unlock('purple');if(G.apt===4)unlock('zifu4');
- } else die('参紫失败，仙基崩解，真元反噬，当场身死');
+ } else die('叩紫府失败，仙基崩解，真元反噬，当场身死');
 }
 function 紫府Year(){
  maybeZiFuLingWuOpportunity();
@@ -684,10 +687,10 @@ function currentGateText(){
  if(G.realm==='凡俗')return G.techGrade?'已有入门法，缓慢积蓄真元，待入胎息。':'寻觅仙缘与真正可修的入门法。';
  if(G.realm==='胎息')return`聚六轮 ${G.wheels}/6 · 真元${Math.round(G.essence)}/${ESSENCE_THRESH.练气} · 功法${GRADE_NAMES[G.techGrade]}`;
  if(G.realm==='练气')return`炼气养元 · 真元${Math.round(G.essence)}/${ESSENCE_THRESH.筑基} · 筑基至少需三品功法（现${GRADE_NAMES[G.techGrade]}）`;
- if(G.realm==='筑基')return `参紫准备 · 真元${Math.round(G.essence)}/${ESSENCE_THRESH.紫府} · 至少四品功法（现${GRADE_NAMES[G.techGrade]}）`;
+ if(G.realm==='筑基')return `叩紫府准备 · 真元${Math.round(G.essence)}/${ESSENCE_THRESH.紫府} · 至少四品功法（现${GRADE_NAMES[G.techGrade]}）`;
  if(G.realm==='紫府'){
    if(G.techGrade<5)return`紫府已成 · 先从师承、家族、宗门、坊市或遗府寻得五品功法`;
-   if(G.divines.length<5){const nx=G.divines.length+1;return`修神通 ${G.divines.length}/5 · 第${nx}门至少沉淀${DIVINE_INTERVAL[nx]}年 · 真元门槛${DIVINE_THRESH[nx]||'—'} · 五品映射法${G.fiveTechniques}/5`;}
+   if(G.divines.length<5){const nx=G.divines.length+1;return`修神通 ${G.divines.length}/5 · ${nx===4?'参紫关（第4门）':`第${nx}门`}至少沉淀${DIVINE_INTERVAL[nx]}年 · 真元门槛${DIVINE_THRESH[nx]||'—'} · 五品映射法${G.fiveTechniques}/5`;}
    if(G.fiveTechniques<5)return`五神通俱 · 仍缺五品映射法 ${G.fiveTechniques}/5，必须另行获得`;
    if(!G.qiuJin)return'五神通、五部五品法俱全 · 求金法可传承或自行推得';
    if(!G.sixGrade)return'求金法已得 · 寻觅真正六品传承，不再自动推升功法';
@@ -759,7 +762,7 @@ function progressInfo(){
  if(G.realm==='筑基'){if(G.essence>=ESSENCE_THRESH.紫府&&G.techGrade<4)return{value:G.techGrade,max:4,label:'寻四品功法'};return{value:G.essence,max:ESSENCE_THRESH.紫府,label:'紫府'}}
  if(G.realm==='紫府'){
    if(G.techGrade<5)return{value:G.techGrade,max:5,label:'寻五品功法'};
-   if(G.divines.length<5){const max=DIVINE_THRESH[G.divines.length+1];return{value:G.essence,max,label:`第${G.divines.length+1}神通`}}
+   if(G.divines.length<5){const nx=G.divines.length+1,max=DIVINE_THRESH[nx];return{value:G.essence,max,label:nx===4?'参紫（第4神通）':`第${nx}神通`}}
    if(G.fiveTechniques<5)return{value:G.fiveTechniques,max:5,label:'五品映射法'};
    if(!G.qiuJin)return{value:Math.min(4,G.age-G.lastQiuJin),max:4,label:'求金法周期'};
    if(!G.sixGrade)return{value:5,max:6,label:'寻六品功法'};
@@ -803,8 +806,8 @@ function finishGame(manual=false){
 function epitaph(){
  if(G.realm==='道胎')return`从${G.origin.name}起步，历${G.age}年，五神通、求金、金性诸关俱过，最终道胎显世。`;
  if(G.realm==='金丹')return`你在${G.path.name}一道证得${G.goldType}，五门神通凝为不坏金性。肉身有衰，金性可存；若无司阴、道胎等真正高位之力干涉，寿尽已不再是你的终局。`;
- if(G.realm==='紫府')return`你跨过参紫仙槛，修得${G.divines.length}门神通${G.qiuJin?'，并已掌握求金法':''}${G.sixGrade?'，并已另获六品功法':''}。真人之寿终有尽时。`;
-  if(G.realm==='筑基')return`你已筑仙基并具备参紫资格，最终仍未在寿元内同时满足15000真元与四品以上主修功法。`;
+ if(G.realm==='紫府')return`你跨过紫府仙槛，修得${G.divines.length}门神通${G.qiuJin?'，并已掌握求金法':''}${G.sixGrade?'，并已另获六品功法':''}。真人之寿终有尽时。`;
+  if(G.realm==='筑基')return`你已筑仙基并具备叩紫府资格，最终仍未在寿元内同时满足15000真元与四品以上主修功法。`;
  if(G.realm==='练气')return`你服下${G.qi||'灵气'}定下道途，真元却未能在寿元内积至筑基门槛。`;
  if(G.realm==='胎息')return`六轮未必俱成，但仙路确实照进了这一生。`;
  return`这一世终究留在凡尘，未能真正踏入胎息。`;
@@ -1317,8 +1320,8 @@ function persistActive(){if(!G||!G.alive)return;try{localStorage.setItem('xuanji
 $('#startBtn').onclick=newGame;$('#againBtn').onclick=newGame;$('#homeBtn').onclick=()=>{showScreen('home');updateHome()};$('#reviewBtn').onclick=()=>openModal('review');$('#pauseBtn').onclick=()=>setPaused(!paused);$('#endBtn').onclick=()=>{if(G?.alive){G.endReason='提前结算';finishGame(true)}};
 $$('[data-modal]').forEach(b=>b.onclick=()=>openModal(b.dataset.modal));$$('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('open'));$$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='modal-choice')m.classList.remove('open')}));
 const sr=$('#speedRange');sr.value=clamp(meta.settings.speed||60,10,600);meta.settings.speed=+sr.value;
-function updateSettingsUI(){$('#speedSettingLabel').textContent=(meta.settings.speed/1000).toFixed(2)+' 秒 / 年';$('#speedText').textContent=(meta.settings.speed/1000).toFixed(2)+' 秒 / 年';$('#soundSwitch').classList.toggle('on',meta.settings.sound);$('#scrollSwitch').classList.toggle('on',meta.settings.autoscroll);$('#autoQiSwitch').classList.toggle('on',meta.settings.autoQi!==false)}
-sr.oninput=()=>{$('#speedSettingLabel').textContent=(sr.value/1000).toFixed(2)+' 秒 / 年'};sr.onchange=()=>{meta.settings.speed=+sr.value;saveMeta();updateSettingsUI();if(G?.alive&&!paused&&!G.choicePending)startTimer()};$('#soundSwitch').onclick=()=>{meta.settings.sound=!meta.settings.sound;saveMeta();updateSettingsUI();beep()};$('#scrollSwitch').onclick=()=>{meta.settings.autoscroll=!meta.settings.autoscroll;saveMeta();updateSettingsUI()};$('#autoQiSwitch').onclick=()=>{meta.settings.autoQi=meta.settings.autoQi===false;saveMeta();updateSettingsUI()};$('#ultraBtn').onclick=()=>{meta.settings.speed=10;sr.value=10;saveMeta();updateSettingsUI();if(G?.alive&&!paused&&!G.choicePending)startTimer()};
+function updateSettingsUI(){$('#speedSettingLabel').textContent=(meta.settings.speed/1000).toFixed(2)+' 秒 / 年';$('#speedText').textContent=(meta.settings.speed/1000).toFixed(2)+' 秒 / 年';$('#soundSwitch').classList.toggle('on',meta.settings.sound);$('#scrollSwitch').classList.toggle('on',meta.settings.autoscroll);$('#autoQiSwitch').classList.toggle('on',meta.settings.autoQi===true)}
+sr.oninput=()=>{$('#speedSettingLabel').textContent=(sr.value/1000).toFixed(2)+' 秒 / 年'};sr.onchange=()=>{meta.settings.speed=+sr.value;saveMeta();updateSettingsUI();if(G?.alive&&!paused&&!G.choicePending)startTimer()};$('#soundSwitch').onclick=()=>{meta.settings.sound=!meta.settings.sound;saveMeta();updateSettingsUI();beep()};$('#scrollSwitch').onclick=()=>{meta.settings.autoscroll=!meta.settings.autoscroll;saveMeta();updateSettingsUI()};$('#autoQiSwitch').onclick=()=>{meta.settings.autoQi=meta.settings.autoQi!==true;saveMeta();updateSettingsUI()};$('#ultraBtn').onclick=()=>{meta.settings.speed=10;sr.value=10;saveMeta();updateSettingsUI();if(G?.alive&&!paused&&!G.choicePending)startTimer()};
 function debugResolveChoice(){if(!G?.choicePending)return;closeModal('choice');const p=availablePaths()[0];G.choicePending=false;paused=false;commitQiChoice(p)}
 function debugAdvance(years=2000){stopTimer();paused=false;for(let i=0;i<years&&G?.alive;i++){if(G.choicePending)debugResolveChoice();tick(true)}return G}
 window.__xjDebug={version:VERSION,eventVariants:BASE_EVENT_VARIANTS,getState:()=>G,paths:PATHS.map(x=>x.name),advance:debugAdvance,resolveChoice:debugResolveChoice,forceApt:(n)=>{n=clamp(+n,1,6);G.apt=n;G.aptName=APT[n].name;G.talent=talentScore(n);return G},forceDanger:()=>dangerResolution('你在荒岭遭遇一名拦路修士，双方当即动手。'),forceDaoTaiChoice:()=>{G.realm='道胎';G.realmIndex=6;G.alive=true;v36DaoTaiChoice('调试')},forceSage:()=>{const s=G.world.greatSages[0];s.alive=true;s.bornYear=worldYear();return s},forceTrueLord:()=>{if(!G.path){G.path=pathByName('坎水')||PATHS[0];G.qi=G.path.qi;G.system='紫府金丹'}G.realm='金丹';G.realmIndex=5;G.entered['金丹']=Math.max(0,G.age-30);G.resource=Math.max(100,G.resource);G.fortune=Math.max(100,G.fortune);return G},forceCave:()=>{if(!G.path){G.path=pathByName('坎水')||PATHS[0];G.qi=G.path.qi;G.system='紫府金丹'}G.realm='金丹';G.realmIndex=5;G.entered['金丹']=Math.max(0,G.age-30);G.resource=Math.max(120,G.resource);G.fortune=140;for(let i=0;i<900&&!G.personalDongtian;i++){G.age++;v36PersonalDongtianPulse()}return G.personalDongtian},forceSect:(realm='服气真人',system='服气养性')=>{G.sect=null;G.realm=realm;G.realmIndex=v35Tier(realm);G.system=system;G.resource=220;G.fortune=100;G.sectContribution=0;const ok=foundPlayerSect(false);return{ok,sect:G.sect?.name||'',rank:G.sectRank||'',realm:G.realm,system:G.system}},relations:()=>v36RenderRelations(),forceFuqiTrueLord:v37DebugFuqiTrueLord,forceUpperHook:v37DebugHook,forceClanElder:()=>{v37ClanElderPulse();return v37BestClanElder()},forceFamily4:()=>{G.familyLevel=4;v36InitSocial();return v37BestClanElder()},forceGoldFailure6:()=>{G.realm='紫府';G.realmIndex=4;G.path=pathByName('坎水')||PATHS[0];G.apt=6;G.sixGrade=true;G.techGrade=6;G.essence=70000;G.goldFractures=0;const old=Math.random;Math.random=()=>0.2;goldFailure({type:'余位'});Math.random=old;return{alive:G.alive,realm:G.realm,fractures:G.goldFractures,six:G.sixGrade,tech:G.techGrade}},publicName:(x)=>v37PublicName(x||G)};
@@ -2503,9 +2506,9 @@ function v43SetAim(type,path=''){
  if(type!=='正位'&&G.path.name==='长庚'||type==='闰位'&&(G.path.name==='青宣'||!path||path===G.path.name||!v43Related(G.path.name,path)||!pathEraAvailable(pathByName(path),worldYear())))return false;
  if(type==='余位'&&!G.path.lower?.length)return false;
  v43State().aim={type,path:type==='闰位'?path:G.path.name};G.choicePending=false;
- addEvent(G.age,'major',`${G.name}将往后五法定为${type==='正位'?'本道五门上位神通，直求果位':type==='余位'?'四门本道上位、一门本道下位，求居余位':`四门${G.path.name}上位、一门${path}上位，求执闰位`}。`,'参紫定法');return true;
+ addEvent(G.age,'major',`${G.name}将往后五法定为${type==='正位'?'本道五门上位神通，直求果位':type==='余位'?'四门本道上位、一门本道下位，求居余位':`四门${G.path.name}上位、一门${path}上位，求执闰位`}。`,'紫府定法');return true;
 }
-function v43AimChoice(){G.choicePending=true;showChoiceRaw('参紫 · 定五法',`${G.path.name}仙基将化作第一神通。此后神通沿所选位序修持；果、余、闰均须有空席才能求金。`,[
+function v43AimChoice(){G.choicePending=true;showChoiceRaw('叩紫府 · 定五法',`${G.path.name}仙基将化作第一神通。此后神通沿所选位序修持；果、余、闰均须有空席才能求金。`,[
  {title:'求果',desc:'五门本道上位神通；果位唯一。',fn:()=>v43SetAim('正位')},
  {title:'求余',desc:'四上位、一下位；长庚不可求余。',fn:()=>{if(!v43SetAim('余位')){toast('本道没有可用余位法路');v43AimChoice()}}},
  {title:'执闰',desc:'四根一显；择有法理关联的外道上位。',fn:()=>v43InterChoice()}
@@ -2592,7 +2595,7 @@ v38OpenHighActions=function(){if(!G?.alive||!v43IsGold(G))return;if(G.realm==='�
  ])};
 
 function v43ProfileUi(){
- const s=v43State();$('#v43ProfileContent').innerHTML=`<div class="v41-summary"><b>${v43Esc(v41Name(G))}</b><span>${G.realm}${G.realm==='紫府'?'（紫金真人）':''}</span></div><label>尊号（留空恢复自动生成）<input id="v43HonorInput" maxlength="20" value="${v43Esc(s.honor||'')}" ${!v43CanName(G)?'disabled':''}></label><button class="ghost" id="v43SaveHonor">保存尊号</button>${v43IsGold(G)?`<label>金性名（留空恢复自动命名）<input id="v43GoldInput" maxlength="20" value="${v43Esc(s.goldName||'')}" placeholder="${v43Esc(v41GoldName(G))}"></label><button class="ghost" id="v43SaveGold">保存金性名</button>`:''}<h4>法脉与转修</h4>${G.system==='服气养性'&&G.realm==='服气真人'?`<p>转修紫金：本命圆满度折为${v43ConversionInfo().count}门本道上位神通，真元至少36000；寿限改为${v43ConversionInfo().life}年，现身已超寿限则不可转。转修不可逆。</p><button class="ghost" id="v43ToPurple">转修紫金真人</button>`:''}${G.system==='紫府金丹'&&G.realm==='紫府'?'<p>投今释后对应摩诃，按现有神通与命数折算愿行世次。紫府五法不再修持，今身寿限4000年。</p><button class="ghost" id="v43ToShi">投今释</button>':''}${G.system==='紫府金丹'&&['筑基','紫府'].includes(G.realm)?`<p>五法所求：${s.aim?v42SeatLabel(s.aim.type)+(s.aim.type==='闰位'?' · '+s.aim.path:''):'尚未择定'}</p><button class="ghost" id="v43AimBtn">参紫择路</button>`:''}<p class="v41-note">更换五法目标不会洗掉已悟神通；结构不相合时，不能强行求金。</p>`;
+ const s=v43State();$('#v43ProfileContent').innerHTML=`<div class="v41-summary"><b>${v43Esc(v41Name(G))}</b><span>${G.realm}${G.realm==='紫府'?'（紫金真人）':''}</span></div><label>尊号（留空恢复自动生成）<input id="v43HonorInput" maxlength="20" value="${v43Esc(s.honor||'')}" ${!v43CanName(G)?'disabled':''}></label><button class="ghost" id="v43SaveHonor">保存尊号</button>${v43IsGold(G)?`<label>金性名（留空恢复自动命名）<input id="v43GoldInput" maxlength="20" value="${v43Esc(s.goldName||'')}" placeholder="${v43Esc(v41GoldName(G))}"></label><button class="ghost" id="v43SaveGold">保存金性名</button>`:''}<h4>法脉与转修</h4>${G.system==='服气养性'&&G.realm==='服气真人'?`<p>转修紫金：本命圆满度折为${v43ConversionInfo().count}门本道上位神通，真元至少36000；寿限改为${v43ConversionInfo().life}年，现身已超寿限则不可转。转修不可逆。</p><button class="ghost" id="v43ToPurple">转修紫金真人</button>`:''}${G.system==='紫府金丹'&&G.realm==='紫府'?'<p>投今释后对应摩诃，按现有神通与命数折算愿行世次。紫府五法不再修持，今身寿限4000年。</p><button class="ghost" id="v43ToShi">投今释</button>':''}${G.system==='紫府金丹'&&['筑基','紫府'].includes(G.realm)?`<p>五法所求：${s.aim?v42SeatLabel(s.aim.type)+(s.aim.type==='闰位'?' · '+s.aim.path:''):'尚未择定'}</p><button class="ghost" id="v43AimBtn">紫府择路</button>`:''}<p class="v41-note">更换五法目标不会洗掉已悟神通；结构不相合时，不能强行求金。</p>`;
  $('#v43SaveHonor').onclick=()=>{if(!v43Rename('honor',$('#v43HonorInput').value))toast('仙修真人或释修法师以上可改尊号，最多二十字，不含尖括号');else toast('尊号已保存')};$('#v43SaveGold')?.addEventListener('click',()=>{if(v43Rename('goldName',$('#v43GoldInput').value))toast('金性名已保存')});
  for(const [id,kind] of [['v43ToPurple','紫金'],['v43ToShi','今释']])$('#'+id)?.addEventListener('click',()=>{closeModal('profile43');showChoiceRaw('确认转修','境界、寿限与法脉将随转修重定；此步不可撤回。',[{title:'暂缓',fn:()=>openModal('profile43')},{title:'转修'+kind,fn:()=>{if(!v43Convert(kind))toast('转修条件不足：须有可折算神通，且此身未超过转后寿限');openModal('profile43')}}])});
  $('#v43AimBtn')?.addEventListener('click',()=>{closeModal('profile43');v43AimChoice()});
@@ -2682,7 +2685,7 @@ const v44RollBase=v36RollTraits;
 v36RollTraits=function(){v44RollBase();if(G.name==='姜辞')G.birthTraits=G.birthTraits.map(t=>({...t,rarity:'purple'}));};
 
 /* 道途在玩家确认前保持未定，旧自动选气与转世快捷选气均不再绕过弹窗。 */
-function v44ChoosePath(){if(!G?.alive||!['服气养性','紫府金丹'].includes(G.system))return;const s=v44State();if(!s.pathOptions?.length)s.pathOptions=availablePaths().map(p=>p.name);G.choicePending=true;stopTimer();showChoiceRaw(G.system==='服气养性'?'感炁 · 选择道途':'采气 · 选择道途',G.system==='服气养性'?'自幼隐约可感的炁，在眼前分出不同法意。择一道温养性命。':'六轮俱成，法诀引来天地之气。择一道采入玄府。',s.pathOptions.map(name=>({title:v44Esc(name),desc:pathByName(name)?.method||'依本道法门修持',fn:()=>v44CommitPath(name)})))}
+function v44ChoosePath(){if(!G?.alive||!['服气养性','紫府金丹'].includes(G.system))return;const s=v44State();if(!s.pathOptions?.length)s.pathOptions=availablePaths().map(p=>p.name);const ancPath=G?.modJindanOrigin?.ancestorPath;G.choicePending=true;stopTimer();showChoiceRaw(G.system==='服气养性'?'感炁 · 选择道途':'采气 · 选择道途',G.system==='服气养性'?'自幼隐约可感的炁，在眼前分出不同法意。择一道温养性命。':'六轮俱成，法诀引来天地之气。择一道采入玄府。',s.pathOptions.map(name=>{const po=pathByName(name);const tag=ancPath&&name===ancPath?'【家祖真传】':'';const grp=po?.group?po.group+' · ':'';return{title:v44Esc(name)+(tag?` <em style="font-style:normal;color:var(--gold);font-size:12px">${tag}</em>`:''),desc:grp+(po?.method||po?.lore||'依本道法门修持'),fn:()=>v44CommitPath(name)}}))}
 function v44CommitPath(name){const s=v44State(),p=pathByName(name);if(!G.alive||!p||!s.pathOptions?.includes(name)||!G.choicePending)return false;
  G.path=p;G.qi=p.qi;G.choicePending=false;s.pathOptions=null;s.pathChosen=true;G.reincarnationDirectQi=false;
  if(G.system==='服气养性'){G.realm='感气';G.realmIndex=1;G.entered.感气=G.age;G.fuqiCore=p.core||p.name+'道气';G.techName=p.method||p.name+'养性篇';G.techGrade=0;G.maxLife=(G.bodyEpochStart||0)+160;addEvent(G.age,'major',`${G.name}辨得${p.qi}，依「${G.techName}」温养性命，定入${p.name}道。`,'感炁定途')}
@@ -2705,7 +2708,7 @@ const v44AnnualBase=annualEssence;
 annualEssence=function(){return v44AnnualBase()*(G.system==='紫府金丹'?1.35:1)};
 炼气Year=function(){if(G.essence<ESSENCE_THRESH.筑基||G.techGrade<3||G.age-G.lastBreak<2)return;G.lastBreak=G.age;const p=clamp(.34+G.apt*.045+(G.hasMentor?.04:0)+(v35PathInfluence(G.path.name)-100)/1600,.32,.70);if(!chance(p)){die('紫金绝命：筑基失败，真元逆冲，六轮俱裂');return}enterRealm('筑基');G.foundation={name:G.path.name==='青宣'?'玄羊子':pick(G.path.upper),type:'上位',path:G.path.name};addEvent(G.age,'major',`${G.name}真元贯通，仙基凝为「${G.foundation.name}」，筑基成就。`,'筑基');unlock('foundation')};
 purpleReadiness=function(){return G.apt*10+(G.techGrade>=4?20:0)+(G.hasMentor?6:0)+Math.min(10,(G.sectContribution||0)/20)};
-筑基Year=function(){if(!G.path||G.essence<ESSENCE_THRESH.紫府||G.age-G.lastBreak<3)return;if(G.techGrade<4){G.lastBreak=G.age;die('紫金绝命：参紫时四品根本法未全，玄府未开而仙基先毁');return}if(!v43State().aim){v43AimChoice();return}G.lastBreak=G.age;const p=clamp(.24+G.apt*.055+G.purpleAid+(G.hasMentor?.04:0),.28,.72);if(!chance(p)){die('紫金绝命：参紫失败，仙基崩解，真元反噬');return}enterRealm('紫府');G.divines=[{name:G.foundation?.name||G.path.upper[0],type:'上位',path:G.path.name}];G.fiveTechniques=Math.max(1,G.fiveTechniques||0);G.lastDivine=G.age;addCoreEvent(G.age,`${purpleVision(G.path,G.name)} 第一神通「${G.divines[0].name}」在玄府中落定。`,'紫府异象');unlock('purple')};
+筑基Year=function(){if(!G.path||G.essence<ESSENCE_THRESH.紫府||G.age-G.lastBreak<3)return;if(G.techGrade<4){G.lastBreak=G.age;die('紫金绝命：叩紫府时四品根本法未全，玄府未开而仙基先毁');return}if(!v43State().aim){v43AimChoice();return}G.lastBreak=G.age;const p=clamp(.24+G.apt*.055+G.purpleAid+(G.hasMentor?.04:0),.28,.72);if(!chance(p)){die('紫金绝命：叩紫府失败，仙基崩解，真元反噬');return}enterRealm('紫府');G.divines=[{name:G.foundation?.name||G.path.upper[0],type:'上位',path:G.path.name}];G.fiveTechniques=Math.max(1,G.fiveTechniques||0);G.lastDivine=G.age;addCoreEvent(G.age,`${purpleVision(G.path,G.name)} 第一神通「${G.divines[0].name}」在玄府中落定。`,'紫府异象');unlock('purple')};
 goldFailure=function(){die('紫金绝命：求金失败，五法崩毁，金性反噬身亡')};
 attemptGold=function(){if(G.realm!=='紫府'||!G.qiuJin||!G.sixGrade||G.essence<ESSENCE_THRESH.金丹||G.age-G.lastBreak<8)return;G.lastBreak=G.age;const structure=goldStructure();if(structure.type==='无门'){die('紫金绝命：求金五法不相合，金性在成丹时崩毁');return}const seat=v36SeatCheck(structure);if(!seat.ok){addEvent(G.age,'',`${G.name}收回叩金法光，所求${v42SeatLabel(structure.type)}已有主，坛前法印迟迟不应。`,'金位有主');return}const p=clamp(.16+G.apt*.045+G.goldAid+(G.lifeTreasure?.025:0)+(structure.remote?-.12:0),.12,.65);if(!chance(p)){goldFailure();return}G.goldType=structure.type;v36ClaimPlayerSeat(structure.type,seat.slot);enterRealm('金丹');G.metalNature=true;addCoreEvent(G.age,v41Promotion(G,'金丹'),'金丹');unlock('gold');maybeLifeTreasure(true)};
 /* 服气：慢养性命，高成功率；真君前可主动舍身重修，积累只保存有限比例。 */
@@ -2800,7 +2803,7 @@ function v44StartMing(id){const s=v44State();if(!G?.alive||!v43IsGold(G)||s.ming
 function v44EndMing(p,reason){p.done=true;p.result=reason;const c=G.world.cultivators.find(c=>c.id===p.target);if(c)c.schemeBy=null;addEvent(G.age,'danger',`${p.name}一局因${reason}收束。门人撤回法契，功绩簿未记成局之功。`,'明阳局散')}
 function v44MingPulse(){for(const p of v44State().ming){if(p.done||G.age<p.next)continue;const c=G.world.cultivators.find(c=>c.id===p.target);if(!c?.alive){v44EndMing(p,'局中人身死');continue}if(G.age-p.start>220){v44EndMing(p,'诸家迟迟未能合盟');continue}
  if(p.stage===0){c.techGrade=Math.max(4,c.techGrade||0);c.daoHui=(c.daoHui||70)+8;p.stage=1;p.next=G.age+30;addEvent(G.age,'good',`${c.name}修补明阳仙基，受扶诸家为其聚来开府灵物。`,'明阳补基');continue}
- if(p.stage===1){if(c.realm==='筑基'){if(!chance(clamp(.45+(c.apt||3)*.04+(G.schemeAid||0),.5,.82))){c.alive=false;v44EndMing(p,'参紫未成');continue}v42PromoteNpc(c,'紫府')}p.stage=2;p.next=G.age+30;p.coalition=3;addEvent(G.age,'good',`${c.name}已入紫府，三家地方族长奉来兵籍与灵田册，约定共立帝统。`,'明阳集众');continue}
+ if(p.stage===1){if(c.realm==='筑基'){if(!chance(clamp(.45+(c.apt||3)*.04+(G.schemeAid||0),.5,.82))){c.alive=false;v44EndMing(p,'登紫府未成');continue}v42PromoteNpc(c,'紫府')}p.stage=2;p.next=G.age+30;p.coalition=3;addEvent(G.age,'good',`${c.name}已入紫府，三家地方族长奉来兵籍与灵田册，约定共立帝统。`,'明阳集众');continue}
  const x=G.world.xianGuo;
  if(p.stage===2){if(x?.active&&x.emperorId!==c.id){p.next=G.age+20;addEvent(G.age,'',`${x.emperorName}帝统仍在，${c.name}未能登位，门人暂守三地，等待朝局变化。`,'帝统相阻');continue}if(!chance(clamp(.55+(G.schemeAid||0),.55,.85))){v44EndMing(p,'地方盟约破裂');continue}if(!v35EstablishXianGuo(c,false)&&(!G.world.xianGuo?.active||G.world.xianGuo.emperorId!==c.id)){p.next=G.age+20;continue}Object.assign(G.world.xianGuo,{patron:'PLAYER',potential:6500,fortune:6200,cities:3,population:650});p.stage=3;p.next=G.age+25;addCoreEvent(G.age,`${c.name}受三地拥立，登临帝明阳。新朝始立，官印尚待分授，门人留下护持帝统。`,'明阳登基');continue}
  if(!x?.active||x.emperorId!==c.id){v44EndMing(p,'新朝未稳而帝统先失');continue}p.done=true;p.result='帝统已稳';c.schemeBy=null;const award=v41Award(520,'明阳局成',p.id);addCoreEvent(G.age,`${x.dynasty}官印分授，三地兵籍与赋册归一。${c.name}坐稳帝统，${v41Name(G)}扶立之功记入金丹功绩，增${award}。`,'明阳局成')
@@ -2883,13 +2886,13 @@ const v45Serialize=x=>JSON.stringify(x,(k,v)=>v instanceof Set?{__xjType:'Set',v
 const v45Parse=s=>JSON.parse(s,(k,v)=>v?.__xjType==='Set'?new Set(v.values):v?.__xjType==='Map'?new Map(v.values):v);
 function v45Save(force=false){if(v45Restoring||!G?.alive)return false;if(!force&&Date.now()-v45LastSave<700)return true;try{const pending=G.choicePending?v45PendingKind():null;const record={version:45,date:Date.now(),paused,game:G,pending};localStorage.setItem(V45_SAVE,v45Serialize(record));v45LastSave=Date.now();return true}catch(e){if(force)toast('本地缓存未写入：浏览器空间不足或禁用了存储。可导出存档备份。');return false}}
 persistActive=function(){return v45Save()};
-function v45PendingKind(){const t=$('#choiceTitle')?.textContent||'';return /选择道途/.test(t)?'path':/闰入/.test(t)?'inter':/参紫/.test(t)?'aim':'reopen'}
+function v45PendingKind(){const t=$('#choiceTitle')?.textContent||'';return /选择道途/.test(t)?'path':/闰入/.test(t)?'inter':/参紫|叩紫府|定五法/.test(t)?'aim':'reopen'}
 function v45Restore(raw){try{const record=v45Parse(raw||localStorage.getItem(V45_SAVE)||'null');if(!record?.game?.alive||!Array.isArray(record.game.events)||!record.game.world)return false;v45Restoring=true;stopTimer();G=record.game;for(const k of ['opened','unlocked','positiveSeat'])if(!(G.world[k] instanceof Set))G.world[k]=new Set(Array.isArray(G.world[k])?G.world[k]:[]);G.choicePending=false;v45State();v40KillLedger.clear();showScreen('game');render();setPaused(true);if(record.pending==='path')v44ChoosePath();else if(record.pending==='aim')v43AimChoice();else if(record.pending==='inter')v43InterChoice();else if(record.pending==='reopen')toast('进度已恢复；未执行的操作可从原入口重新选择。');v45Restoring=false;return true}catch(e){v45Restoring=false;toast('未能读取存档，原缓存已保留。');return false}}
 function v45Export(){if(!G)return;const data=v45Serialize({version:45,date:Date.now(),paused:true,game:G,pending:G.choicePending?v45PendingKind():null}),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='玄鉴存档-'+G.name+'-'+G.age+'岁.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 const v45FinishBase=finishGame;
 finishGame=function(...args){const result=v45FinishBase(...args);if(args[0])$('#resultTitle').textContent='此世收束';$('#resultRealm').textContent=$('#resultRealm').textContent.replace(/正位/g,'果位');try{localStorage.removeItem(V45_SAVE);localStorage.removeItem('xuanjian_active_v3')}catch{}return result};
 const v45EpitaphBase=epitaph;
-epitaph=function(){if(/参紫失败/.test(G.endReason||''))return'四品法与真元已备，叩关时仙基却未能承住法意，终在参紫关前止步。';if(/筑基失败/.test(G.endReason||''))return'采气多年，筑基时真元逆乱，玄府崩毁。此世所积法卷与器物留待后人。';if(['金丹','真君羽士'].includes(G.realm))return`${G.path?.name||''}五法合于金性，位居${v42SeatLabel(G.goldType||'正位')}。肉身不灭，金性长存；此世功行、传承与所持权柄已录入名册。`;return v45EpitaphBase().replace(/正位/g,'果位')};
+epitaph=function(){if(/参紫失败|叩紫府失败/.test(G.endReason||''))return'四品法与真元已备，叩关时仙基却未能承住法意，终在紫府仙槛前止步。';if(/筑基失败/.test(G.endReason||''))return'采气多年，筑基时真元逆乱，玄府崩毁。此世所积法卷与器物留待后人。';if(['金丹','真君羽士'].includes(G.realm))return`${G.path?.name||''}五法合于金性，位居${v42SeatLabel(G.goldType||'正位')}。肉身不灭，金性长存；此世功行、传承与所持权柄已录入名册。`;return v45EpitaphBase().replace(/正位/g,'果位')};
 const v45TimerBase=startTimer;
 startTimer=function(){meta.settings.speed=Math.max(100,Number(meta.settings.speed)||100);if(document.querySelector('.modal.open'))return;return v45TimerBase()};
 const v45PausedBase=setPaused;
@@ -2917,7 +2920,7 @@ chooseApt=function(origin,bonus){if(meta.preferredName==='姜辞')return v45Choo
 function v45BreakChance(apt=G.apt,kind='purple'){const base=kind==='gold'?[0,.15,.3,.5,.7,.86,.96]:[0,.18,.35,.58,.78,.93,.985];return Math.min(.995,base[clamp(Math.round(apt),1,6)]+Math.min(.01,(G.purpleAid||0)*.1))}
 const v45AimBase=v43SetAim;
 v43SetAim=function(...args){const ok=v45AimBase(...args);if(ok){G.lastBreak=G.age;v45State().aimReady=G.age+3}return ok};
-筑基Year=function(){if(!G?.alive||!G.path||G.essence<ESSENCE_THRESH.紫府)return;if(G.techGrade<4){if(G.age-(v45State().lackLaw??-999)>30){v45State().lackLaw=G.age;addEvent(G.age,'','参紫所需四品根本法尚未齐备，洞府法坛暂未开启。','候法')}return}if(!v43State().aim){v43AimChoice();return}if(G.age-G.lastBreak<3||G.age<(v45State().aimReady||0))return;G.lastBreak=G.age;const p=v45BreakChance();if(!chance(p)){die('紫金绝命：参紫失败，仙基崩解，真元反噬');return}enterRealm('紫府');G.divines=[{name:G.foundation?.name||G.path.upper[0],type:'上位',path:G.path.name}];G.fiveTechniques=Math.max(1,G.fiveTechniques||0);G.lastDivine=G.age;addCoreEvent(G.age,`${purpleVision(G.path,G.name)} 第一神通「${G.divines[0].name}」落定。`,'紫府异象');unlock('purple')};
+筑基Year=function(){if(!G?.alive||!G.path||G.essence<ESSENCE_THRESH.紫府)return;if(G.techGrade<4){if(G.age-(v45State().lackLaw??-999)>30){v45State().lackLaw=G.age;addEvent(G.age,'','叩紫府所需四品根本法尚未齐备，洞府法坛暂未开启。','候法')}return}if(!v43State().aim){v43AimChoice();return}if(G.age-G.lastBreak<3||G.age<(v45State().aimReady||0))return;G.lastBreak=G.age;const p=v45BreakChance();if(!chance(p)){die('紫金绝命：叩紫府失败，仙基崩解，真元反噬');return}enterRealm('紫府');G.divines=[{name:G.foundation?.name||G.path.upper[0],type:'上位',path:G.path.name}];G.fiveTechniques=Math.max(1,G.fiveTechniques||0);G.lastDivine=G.age;addCoreEvent(G.age,`${purpleVision(G.path,G.name)} 第一神通「${G.divines[0].name}」落定。`,'紫府异象');unlock('purple')};
 const v45GoldAttemptBase=attemptGold;
 attemptGold=function(){if(G.realm!=='紫府'||!G.qiuJin||!G.sixGrade||G.essence<ESSENCE_THRESH.金丹||G.age-G.lastBreak<8)return;const structure=goldStructure();if(structure.type==='无门'){addEvent(G.age,'','五法尚未相合，求金法坛未能开启。','候法');G.lastBreak=G.age;return}const seat=v36SeatCheck(structure);if(!seat.ok){G.lastBreak=G.age;return}G.lastBreak=G.age;if(!chance(v45BreakChance(G.apt,'gold'))){goldFailure();return}G.goldType=structure.type;v36ClaimPlayerSeat(structure.type,seat.slot);enterRealm('金丹');G.metalNature=true;G.goldBodyShed=false;addCoreEvent(G.age,v41Promotion(G,'金丹'),'金丹');unlock('gold')};
 
@@ -3127,7 +3130,7 @@ newGame=function(){v46NewBase();v46ApplyApt(G,true);for(const e of G.events)if(e
 v35FuQiYear=function(){if(!G.path||G.choicePending)return;if(G.realm==='真君羽士'){v38HighRealmYear();return}const tier=v35Tier(G.realm);G.essence+=APT[G.apt].annual*[.25,.35,.4,.72,1.05][Math.min(4,tier)]*(1+(G.traitCultivation||0))*v35PathInfluence(G.path.name)/100;const next=['凡俗','感气'].includes(G.realm)?'黄冠':G.realm==='黄冠'?'服气真人':'真君羽士';if(G.essence<V35_FUQI_THRESH[next]||G.age-G.lastBreak<18)return;G.lastBreak=G.age;const p=Math.min(.999,v46Curve(G.apt).fuqi+Math.max(0,G.daoHui-85)/2500+Math.max(0,G.fortune-85)/3000);if(!chance(p)){G.essence*=.97;addEvent(G.age,'',`${G.name}收束法光，闭关温养性命。`,'养性未竟');return}if(next==='真君羽士'){const seat=v43FuqiSeat();if(!seat){addEvent(G.age,'','本道金位皆有主，性命法光复归体内。','金位有主');return}G.goldType=seat.type;v36ClaimPlayerSeat(seat.type,seat.slot)}v35AltEnter(next,next==='真君羽士'?'真君羽士':'服气晋境');addCoreEvent(G.age,next==='真君羽士'?v41Promotion(G,next):`${G.name}本命法光凝实，晋入${next}。`,'服气晋境')};
 $('#ultraBtn')?.remove();
 for(const e of document.querySelectorAll('#modal-help p'))if(/0\.01|0\.03/.test(e.textContent))e.textContent='岁序速度可在设置中调整，最快为 0.1 秒/年。选择事件时暂缓岁序，关闭后恢复原先的运行状态。';
-$('#modal-help .modal-card').insertAdjacentHTML('beforeend',`<h3>天资与修行</h3><p>命数、道慧基础区间随天资提高；本命词条另加，服气两值最低85。以下是功法、修为齐备后的基础成功率，师承与助力另计。失败仍有风险，选择参紫方向本身不掷生死。</p><div class="v46-table-wrap"><table><thead><tr><th>天资</th><th>命数 / 道慧</th><th>筑基</th><th>参紫</th><th>求金</th></tr></thead><tbody>${V46_CURVE.slice(1).map((q,i)=>`<tr><td>${APT[i+1].name}</td><td>${q.floor}–${q.floor+7}</td><td>${+(q.foundation*100).toFixed(1)}%</td><td>${+(q.purple*100).toFixed(1)}%</td><td>${+(q.gold*100).toFixed(1)}%</td></tr>`).join('')}</tbody></table></div>`);
+$('#modal-help .modal-card').insertAdjacentHTML('beforeend',`<h3>天资与修行</h3><p>命数、道慧基础区间随天资提高；本命词条另加，服气两值最低85。以下是功法、修为齐备后的基础成功率，师承与助力另计。失败仍有风险，选择紫府五法方向本身不掷生死；紫府修持三通至第四神通的门槛称「参紫」。</p><div class="v46-table-wrap"><table><thead><tr><th>天资</th><th>命数 / 道慧</th><th>筑基</th><th>登紫府</th><th>求金</th></tr></thead><tbody>${V46_CURVE.slice(1).map((q,i)=>`<tr><td>${APT[i+1].name}</td><td>${q.floor}–${q.floor+7}</td><td>${+(q.foundation*100).toFixed(1)}%</td><td>${+(q.purple*100).toFixed(1)}%</td><td>${+(q.gold*100).toFixed(1)}%</td></tr>`).join('')}</tbody></table></div>`);
 
 /* 道胎主动玩法：命令、合位修持、斩位取法、神丹托身。所有操作落入存档。 */
 REALM_SCORE.神丹=5;
@@ -3980,8 +3983,8 @@ const v57ReqBase=v56Requirement;v56Requirement=function(p){const r=v57ReqBase(p)
 function v57DivineOptions(){if(!G?.path)return [];const next=G.divines.length+1,aim=v43State().aim,other=next===5&&aim?.type==='闰位',lower=next===5&&aim?.type==='余位',p=other?pathByName(aim.path):G.path;if(!p||other&&!v43Related(G.path.name,p.name))return [];const used=new Set(G.divines.map(d=>d.name));return (lower?p.lower:p.upper).filter(name=>!used.has(name)).map(name=>({name,path:p.name,type:lower?'下位':other?'相邻':'上位'}))}
 function v57DivineState(){const n=(G.divines||[]).length+1,options=v57DivineOptions(),s=v57State(),key=n+'|'+G.path?.name+'|'+JSON.stringify(v43State().aim||null);if(!s.divine||s.divine.key!==key){const previous=(G.events||[]).filter(e=>e.label==='悟法'&&e.text.includes('第'+n+'神通')).length;s.divine={key,index:n,progress:Math.min(60,previous*10),lastYear:G.age-1,lastAttempt:null,target:null,migratedAttempts:previous,settledAt:previous?Math.min(G.lastDivine,G.age-(DIVINE_INTERVAL[n]||18)):G.lastDivine}}const d=s.divine;d.settledAt??=G.lastDivine;if(!options.some(o=>o.name===d.target?.name&&o.path===d.target?.path))d.target=options[0]||null;return d}
 function v57DivineInfo(){if(G?.realm!=='紫府'||G.divines.length>=5)return null;const d=v57DivineState(),n=d.index,stats=v57Stats(),book=v44State().manuals.find(b=>b.kind==='five'&&v57DivineOptions().some(o=>o.name===b.name&&o.path===b.path)),interval=DIVINE_INTERVAL[n]||18,remaining=Math.max(0,interval-(G.age-d.settledAt)),rate=([0,0,4.5,3.8,2.8,2.2][n]||2.2)*(.65+stats.dao*.003+stats.fortune*.0015)*(1+(G.traitCultivation||0)*.25+(G.lectureUntil>=G.age?.15:0));let reason='';if(G.techGrade<5)reason='尚缺五品主修功法';else if(G.essence<DIVINE_THRESH[n])reason='真元尚差'+Math.ceil(DIVINE_THRESH[n]-G.essence);else if(!d.target)reason='当前求位结构没有可修神通，需核对求果／余／闰法路';return {d,n,book,interval,remaining,rate,reason,progress:book?100:d.progress}}
-learnDivine=function(){if(!G?.alive||G.realm!=='紫府'||G.divines.length>=5)return;const info=v57DivineInfo(),{d,n}=info;if(d.lastYear>=G.age)return;d.lastYear=G.age;if(info.reason)return;d.progress=Math.min(100,d.progress+info.rate);if(info.book){d.target=v57DivineOptions().find(o=>o.name===info.book.name&&o.path===info.book.path);d.progress=100}if(d.progress<100||info.remaining)return;G.divines.push({...d.target});G.lastDivine=G.age;G.fiveTechniques=Math.min(5,Math.max(G.fiveTechniques||0,G.divines.length));addEvent(G.age,'good',`${G.name}${info.book?'参照所藏五品法':'反复参悟，法意渐次贯通'}，修成第${n}神通「${d.target.name}」。相应五品映射法一并记全。`,'神通功成');if(n===5)unlock('five');v57State().divine=null};
-const v57GateBase=currentGateText;currentGateText=function(){if(G?.realm==='紫府'&&G.divines.length<5){const x=v57DivineInfo();return `神通 ${G.divines.length}/5 · 第${x.n}门参悟 ${x.progress.toFixed(0)}%${x.reason?' · '+x.reason:x.remaining?' · 仍需沉淀'+x.remaining+'年':' · 每年约+'+x.rate.toFixed(1)+'%'} · 登金成算 ${(v47Chance(G,'gold')*100).toFixed(1)}%（五神通后）`}return v57GateBase()};
+learnDivine=function(){if(!G?.alive||G.realm!=='紫府'||G.divines.length>=5)return;const info=v57DivineInfo(),{d,n}=info;if(d.lastYear>=G.age)return;d.lastYear=G.age;if(info.reason)return;d.progress=Math.min(100,d.progress+info.rate);if(info.book){d.target=v57DivineOptions().find(o=>o.name===info.book.name&&o.path===info.book.path);d.progress=100}if(d.progress<100||info.remaining)return;G.divines.push({...d.target});G.lastDivine=G.age;G.fiveTechniques=Math.min(5,Math.max(G.fiveTechniques||0,G.divines.length));addEvent(G.age,n===4?'major':'good',n===4?`${G.name}${info.book?'参照所藏五品法，一举叩破三通至四通的参紫门槛':'历经多年沉淀与参悟，终破紫府三通至四通的「参紫」大关'}，修成第4神通「${d.target.name}」，真元法意豁然大开。相应五品映射法一并记全。`:`${G.name}${info.book?'参照所藏五品法':'反复参悟，法意渐次贯通'}，修成第${n}神通「${d.target.name}」。相应五品映射法一并记全。`,n===4?'参紫功成':'神通功成');if(n===5)unlock('five');v57State().divine=null};
+const v57GateBase=currentGateText;currentGateText=function(){if(G?.realm==='紫府'&&G.divines.length<5){const x=v57DivineInfo();const label=x.n===4?'参紫关（三通→第4神通）':`第${x.n}门参悟`;return `神通 ${G.divines.length}/5 · ${label} ${x.progress.toFixed(0)}%${x.reason?' · '+x.reason:x.remaining?' · 仍需沉淀'+x.remaining+'年':' · 每年约+'+x.rate.toFixed(1)+'%'} · 登金成算 ${(v47Chance(G,'gold')*100).toFixed(1)}%（五神通后）`}return v57GateBase()};
 v42RiskPulse=function(){if(!G?.alive||v41High(G)||v35IsShi(G)||G.age<16)return;const s=v41State();if(G.age-(s.lastHazard??-999)<24)return;const tier=v35Tier(G.realm),p=[0,.006,.008,.012,.017,.021][Math.min(5,tier)]+(G.injury>20?.012:0);if(!chance(p))return;s.lastHazard=G.age;
  if(G.realm==='筑基'&&chance(.25)){const lost=Math.max(3,Math.round(G.essence*.18));G.essence=Math.max(0,G.essence-lost);G.injury+=rand(4,12);addEvent(G.age,'danger',`山外邪修以活人炼丹，诱你入炉。你斩断丹阵后带伤遁走，真元折损${lost}。`,'人丹劫');if(chance(.12))die('人丹劫反噬，护身法器碎裂')}
  else if(chance(.5)){G.injury+=rand(3,9);addEvent(G.age,'danger','地脉倒灌冲入闭关处，护阵连裂三重。你从火口撤出，留下数年未愈的道伤。','地脉反噬')}
@@ -4091,7 +4094,7 @@ const v58LifeTextBase=remainingLifeText;remainingLifeText=function(){return G?.s
 function v58Research(){const s=v58State(),path=G.path?.name||'';if(!s.research||s.research.path!==path)s.research={path,progress:Math.min(90,Math.max(0,Number(G.qiuJinFails)||0)*5),sixProgress:0,last:G.age-1,lastReport:-9999};return s.research}
 function v58ResearchInfo(){const r=v58Research(),stats=v57Stats(),missing=[];if(G.system!=='紫府金丹'||G.realm!=='紫府')missing.push('紫金紫府方可推演');if(!G.path)missing.push('尚未定道');if(G.divines.length<5)missing.push('五神通尚未齐备');if(G.fiveTechniques<5||G.techGrade<5)missing.push('五部五品映射法尚未齐备');const rate=.55+stats.dao*.004+stats.fortune*.0015+(G.hasMentor?.12:0);return {r,reason:missing.join('；'),rate,sixRate:rate*1.4,progress:G.qiuJin?r.sixProgress:r.progress,phase:G.sixGrade?'法门齐备':G.qiuJin?'六品贯通':'求金法推演'}}
 function v58SetQiu(source){if(G.qiuJin)return false;G.qiuJin=true;v58Research().progress=100;unlock('qj');addEvent(G.age,'major',`${G.name}从${source}贯通${G.path.name}求金法；下一步将五品主法推至六品，登金仍需真元、合法五法与空席。`,'求金法功成');v58ArchivePlayer();return true}
-function v58SetSix(source){if(G.sixGrade)return false;G.sixGrade=true;G.techGrade=6;G.techName=G.path.name+'六品真经';G.techniqueHistory.push({age:G.age,grade:6,source});v58Research().sixProgress=100;unlock('six');addEvent(G.age,'major',`${G.name}依${source}贯通六品主法，原有四部五品映射法仍在，六品主法已成，原有四部五品映射法俱在。求金成败另行判定。`,'六品贯通');v58ArchivePlayer();return true}
+function v58SetSix(source){if(G.sixGrade)return false;G.sixGrade=true;G.techGrade=6;G.techName=G.path.name+'六品真经';G.techniqueHistory.push({age:G.age,grade:6,source});v58Research().sixProgress=100;unlock('six');addEvent(G.age,'major',`${G.name}依${source}贯通六品主法，原有四部五品映射法俱在。求金成败另行判定。`,'六品贯通');v58ArchivePlayer();return true}
 qiuJinStage=function(){if(!G?.alive)return;const info=v58ResearchInfo(),r=info.r;if(info.reason)return;
  if(G.sixGrade&&!G.qiuJin)v58SetQiu('已成的六品主法法理');
  if(!G.qiuJin&&v58HasFamilyLaw(G.path.name,'gold'))v58SetQiu('本族同道求金法藏');
@@ -4348,7 +4351,7 @@ function v60NamingChoice(rename=false){document.querySelectorAll('.v60-name-fiel
  // Validate before closing the decision, so invalid input neither resumes time nor loses the draft.
  submit=()=>{const dock=document.querySelector('#v76DecisionDock'),decisionOpen=!!(dock&&!dock.hidden)||!!$('#modal-choice')?.classList.contains('open');if(!$('#v60SectName')||!decisionOpen||!rename&&v59State().sectChoice?.phase!=='name')return false;const raw=$('#v60SectName').value,check=v60NameCheck(raw,rename?findWorldFaction(sectName()):null);if(!check.ok){$('#v60NameError').textContent=check.reason;return false}let result;
   if(rename)result=v60Rename(raw);else{const sect=v58CreateSect(G,check.name);result=sect?{ok:true}:{ok:false,reason:'当前无法开宗，请检查境界和道途'};if(sect){const current=v59State();current.sectChoice=null;current.sectDecided=true;v59Sect(sect)}}
-  if(!result.ok){$('#v60NameError').textContent=result.reason;return false}document.querySelectorAll('.v60-name-field').forEach(e=>e.remove());const choiceModal=document.querySelector('#modal-choice');if(choiceModal)choiceModal.classList.remove('open','v78-path-choice');try{v48EndModal?.()}catch{}if(typeof clearDecision==='function')clearDecision();else{G.choicePending=false}render();v45Save(true);if(rename)v44SectUi();startTimer();return true;
+  if(!result.ok){$('#v60NameError').textContent=result.reason;return false}document.querySelectorAll('.v60-name-field').forEach(e=>e.remove());const choiceModal=document.querySelector('#modal-choice');if(choiceModal)choiceModal.classList.remove('open','v78-path-choice');try{v48EndModal?.()}catch{}if(typeof clearDecision==='function')clearDecision();else{G.choicePending=false}if(G)G.v48ManualPaused=false;setPaused(false);render();v45Save(true);if(rename)v44SectUi();startTimer();return true;
  };
  const choiceRoot=document.querySelector('#v76DecisionDock .v76-choice-grid')||$('#choiceList'),firstChoice=choiceRoot?.querySelector('.choice');if(firstChoice)firstChoice.onclick=submit;v60NameInput(rename?f.name:choice?.draft,submit);return true;
 }
@@ -5906,7 +5909,7 @@ let v71InvalidateWorld = null;
   const V71_VERSION='0.7.1';
   const V71_TIMELINE_LIMIT=160;
   const V71_HIGH_REALMS=new Set(['金丹','真君羽士','道胎']);
-  const V71_ARCHIVE_KEEP=/悟法|根骨|寿尽|寿元|突破|参紫|紫府|金丹|真君|羽士|道胎|摩诃|法相|神通|剑意|权柄|位序|大圣|妖圣|洞天|开道|空证|陨落|死亡|身死|斩|夺柄|仙器|法宝|果位|转世|复现|战争|灭宗|结仇|师承|道侣|子嗣|拜师|收徒|宗门职阶|入宗|离宗|宗主|帝明阳/;
+  const V71_ARCHIVE_KEEP=/悟法|根骨|寿尽|寿元|突破|叩紫府|登紫府|参紫|紫府|金丹|真君|羽士|道胎|摩诃|法相|神通|剑意|权柄|位序|大圣|妖圣|洞天|开道|空证|陨落|死亡|身死|斩|夺柄|仙器|法宝|果位|转世|复现|战争|灭宗|结仇|师承|道侣|子嗣|拜师|收徒|宗门职阶|入宗|离宗|宗主|帝明阳/;
   const V71_DIGEST_LABELS=new Set(['山门消息','诸家往来','山外见闻','宗门讲法','释门法会','坊市','资粮','游历','修炼','道途','家族','师承','宗门','山门往来','行路','真人讲法','真人宗议','高位宗议','山门决断']);
   const V71_IMPORTANT=/权柄|位序|金丹|真君|道胎|大圣|妖圣|洞天|开道|空证|陨落|死亡|斩敌|夺柄|仙器|法宝|果位|突破|神通|剑意|战争|灭宗|帝明阳/;
 
@@ -6962,7 +6965,7 @@ let flushSave = null;
   clearDecision=function(token=null){
     if(token!=null&&token!==decisionToken)return;
     if(decisionDock){decisionDock.innerHTML='';decisionDock.hidden=true}
-    decisionCustom=null;gate=false;if(G)G.choicePending=false;
+    decisionCustom=null;gate=false;v78OuterManualPaused=null;if(G)G.choicePending=false;
   }
   function autoChoice(title,choices){
     if(!Array.isArray(choices)||!choices.length)return null;
@@ -6976,13 +6979,16 @@ let flushSave = null;
     const t=String(title||'');
     return /采气定途|(?:感炁|采气).*选择道途/.test(t);
   };
+  let v78OuterManualPaused=null;
   function v78ShowPathChoiceModal(title,text,choices,token){
-    // 服气/采气定途是一生仅触发一次的根本道途选择：允许遮罩弹窗，避免页内决策栏挤压主布局。
+    // 服气/采气定途、叩紫府定五法是一生关键选择：允许遮罩弹窗，避免页内决策栏挤压主布局。
     if(decisionDock){decisionDock.innerHTML='';decisionDock.hidden=true}
-    const wasManualPaused=!!G?.v48ManualPaused;
+    if(v78OuterManualPaused===null){
+      v78OuterManualPaused=!!G?.v48ManualPaused;
+      try{v48BeginModal?.()}catch{}
+    }
     decisionCustom=null;gate=true;if(G)G.choicePending=true;
     paused=true;if(G)G.v48ManualPaused=true;
-    try{v48BeginModal?.()}catch{}
     const modal=document.querySelector('#modal-choice'),wrap=document.querySelector('#choiceList');
     if(!modal||!wrap)return false;
     modal.classList.add('v78-path-choice');
@@ -6996,12 +7002,15 @@ let flushSave = null;
         if(token!==decisionToken)return;
         modal.classList.remove('open');
         try{c.fn?.()}catch(e){console.error('[v0.8.0] 道途选择失败',e);toast('道途选择结算出现异常，当前状态已保留')}finally{
-          // 只有当 c.fn() 没有打开新的子决策（如 参紫->执闰->选择闰入道途）时，才清理样式并解除决策锁！
+          // 只有当 c.fn() 没有打开新的子决策（如 叩紫府->执闰->选择闰入道途）时，才清理样式并解除决策锁！
           if(token===decisionToken){
+            const outerPaused=v78OuterManualPaused??false;
+            v78OuterManualPaused=null;
             modal.classList.remove('v78-path-choice');
             clearDecision(token);
-            if(G)G.v48ManualPaused=wasManualPaused;
-            if(!wasManualPaused)setPaused(false);
+            try{v48Session=null;v45ModalActive=false}catch{}
+            if(G)G.v48ManualPaused=outerPaused;
+            if(!outerPaused)setPaused(false);
           }else if(modal.classList.contains('open')){
             modal.classList.add('v78-path-choice');
           }
@@ -7012,7 +7021,7 @@ let flushSave = null;
     }
     modal.classList.add('open');
     const btn=document.querySelector('#pauseBtn');if(btn)btn.textContent='▶ 继续';
-    const act=document.querySelector('#actionText');if(act)act.textContent='正在择定道途。';
+    const act=document.querySelector('#actionText');if(act)act.textContent=/五法|闰入/.test(String(title||''))?'正在择定紫府五法位序。':/山门|宗名/.test(String(title||''))?'正在择定山门。':'正在择定道途。';
     scheduleSave(true);startTimer();return true;
   }
   showChoiceRaw=function(title,text,choices){
@@ -7608,10 +7617,10 @@ let flushSave = null;
 
 /* v0.7.9 架构重构分支当前修复：关键求金选择弹窗、宗门题名去重、NPC概率收束。 */
 {
-  /* 服气定途、参紫求果/余/闰、闰入道途都属于低频关键选择，允许遮罩弹窗。 */
+  /* 服气定途、叩紫府定五法求果/余/闰、闰入道途都属于低频关键选择，允许遮罩弹窗。 */
   v78IsPathChoice=function(title){
     const t=String(title||'');
-    return /采气定途|(?:感炁|采气).*选择道途|参紫\s*[·・]?\s*定五法|选择闰入道途|紫府立道\s*[·・]?\s*选择山门|^择定山门$|亲题宗名\s*[·・]?\s*自立山门|重题山门\s*[·・]?\s*宗门改名/.test(t);
+    return /采气定途|(?:感炁|采气).*选择道途|(?:叩紫府|参紫)\s*[·・]?\s*定五法|选择闰入道途|紫府立道\s*[·・]?\s*选择山门|^择定山门$|亲题宗名\s*[·・]?\s*自立山门|重题山门\s*[·・]?\s*宗门改名/.test(t);
   };
 
   /* 已经亲题并创建自己的宗门后，任何遗留 sectChoice 都必须清掉，禁止重复要求题名。 */
@@ -7835,7 +7844,7 @@ function v710NormalizeExistingGoldNatures(){
 /* ---------- 自动采气定途：设置值真正持久，并且打开时不再弹选道 ---------- */
 const v710NewGameAutoQiBase=newGame;
 newGame=function(...args){
- const keep=meta?.settings?.autoQi!==false,r=v710NewGameAutoQiBase.apply(this,args);if(meta?.settings){meta.settings.autoQi=keep;saveMeta();updateSettingsUI()}return r;
+ const keep=meta?.settings?.autoQi===true,r=v710NewGameAutoQiBase.apply(this,args);if(meta?.settings){meta.settings.autoQi=keep;saveMeta();updateSettingsUI()}return r;
 };
 const v710ChoosePathManual=v44ChoosePath;
 function v710AutoPathPick(){
@@ -7845,7 +7854,7 @@ function v710AutoPathPick(){
 }
 v44ChoosePath=function(){
  if(!G?.alive||!['服气养性','紫府金丹'].includes(G.system))return;
- if(meta?.settings?.autoQi!==false){
+ if(meta?.settings?.autoQi===true){
   const ps=availablePaths().filter(x=>x?.selectable!==false);
   const p=ps.length?weighted(ps.map(x=>({v:x,w:Math.max(.05,Number(x.weight||.1))*clamp(v35PathInfluence(x.name)/100,.72,1.28)}))):null;
   if(!p)return v710ChoosePathManual();
@@ -7942,7 +7951,7 @@ const v710RestoreBase=v45Restore;
 v45Restore=function(...args){const ok=v710RestoreBase.apply(this,args);if(ok){v710NormalizeExistingGoldNatures();render();v45Save(true)}return ok};
 
 Object.assign(window.__xjDebug||{}, {v710:{
- proofChance:V710_PROOF_CHANCE,proofEligible:()=>v66Eligible(),autoQi:()=>meta?.settings?.autoQi!==false,autoPick:()=>v710AutoPathPick()?.name||'',realmCounts:v710RealmCounts,highCap:v710HighPromotionCap,goldNormalize:v710NormalizeGoldNatureName
+ proofChance:V710_PROOF_CHANCE,proofEligible:()=>v66Eligible(),autoQi:()=>meta?.settings?.autoQi===true,autoPick:()=>v710AutoPathPick()?.name||'',realmCounts:v710RealmCounts,highCap:v710HighPromotionCap,goldNormalize:v710NormalizeGoldNatureName
 }});
 
 
@@ -8167,7 +8176,7 @@ const v83FoundationBase=炼气Year;
 /* 已有仙基恰对应后来被截断的神通时，参紫前改落到尚存法意，不凭空恢复断气神通。 */
 const v83PurpleBase=筑基Year;
 筑基Year=function(...args){
- if(G?.path&&G.foundation&&v83IsDivineSevered(G.path.name,G.foundation.name)){const next=v83AllowedUpper(G.path.name).find(n=>!(G.divines||[]).some(d=>d.name===n));if(next){const old=G.foundation.name;G.foundation={...G.foundation,name:next};if(G.age-(G.v83FoundationShiftYear??-999)>1){G.v83FoundationShiftYear=G.age;addEvent(G.age,'',`本道上位神通「${old}」气机已绝，你在参紫前重整仙基，使其转向仍可承接的「${next}」。断去的神通本身并未恢复。`,'断气余波')}}}
+ if(G?.path&&G.foundation&&v83IsDivineSevered(G.path.name,G.foundation.name)){const next=v83AllowedUpper(G.path.name).find(n=>!(G.divines||[]).some(d=>d.name===n));if(next){const old=G.foundation.name;G.foundation={...G.foundation,name:next};if(G.age-(G.v83FoundationShiftYear??-999)>1){G.v83FoundationShiftYear=G.age;addEvent(G.age,'',`本道上位神通「${old}」气机已绝，你在叩紫府前重整仙基，使其转向仍可承接的「${next}」。断去的神通本身并未恢复。`,'断气余波')}}}
  return v83PurpleBase.apply(this,args)
 };
 
@@ -8395,7 +8404,7 @@ const v85AimChoiceBase=v43AimChoice;
 v43AimChoice=function(){
  if(!v85FruitLocked(G?.path?.name))return v85AimChoiceBase();
  G.choicePending=true;const own=G.path.name;
- showChoiceRaw('参紫 · 定五法',`${own}仙基将化作第一神通。渊照尚未空证，${own}正果仍在水月旧局中，本道果位暂不可证；余位与合法闰位仍可照常求取。`,[
+ showChoiceRaw('叩紫府 · 定五法',`${own}仙基将化作第一神通。渊照尚未空证，${own}正果仍在水月旧局中，本道果位暂不可证；余位与合法闰位仍可照常求取。`,[
   {title:'求果（正果未开）',desc:'水月旧局未解；玄鉴历500年渊照空证后才会复开。',fn:()=>{toast(`${own}正果尚未复开`);v43AimChoice()}},
   {title:'求余',desc:'四上位、一下位；不受正果封锁影响。',fn:()=>{if(!v43SetAim('余位')){toast('本道没有可用余位法路');v43AimChoice()}}},
   {title:'求闰',desc:'四门本道上位 + 一门相邻道途上位；不受本道正果封锁影响。',fn:()=>v43InterChoice()}
@@ -9049,14 +9058,15 @@ window.__XJ_MOD_API = {
   randomClanName,
   addEvent,
   addCoreEvent,
-  render,
-  updateHome,
-  saveMeta,
-  showScreen,
-  openModal,
-  closeModal,
-  toast,
-  setPaused,
+  render: (...a) => render(...a),
+  updateHome: (...a) => updateHome(...a),
+  saveMeta: (...a) => saveMeta(...a),
+  showScreen: (...a) => showScreen(...a),
+  openModal: (...a) => openModal(...a),
+  closeModal: (...a) => closeModal(...a),
+  toast: (...a) => toast(...a),
+  setPaused: (...a) => setPaused(...a),
+  clearDecision: (...a) => (typeof clearDecision === 'function' ? clearDecision(...a) : undefined),
   startTimer: (...a) => startTimer(...a),
   stopTimer: (...a) => stopTimer(...a),
   newGame: (...a) => newGame(...a),

@@ -156,7 +156,7 @@
 
     const pathObj = (worldGold?.path && api.pathByName(worldGold.path)) || api.pick(api.PATHS.filter((p) => ['明阳', '太阴', '青宣', '逍金', '府水', '正木', '真火'].includes(p.name))) || api.PATHS[0];
     const ancestorName = surname + (api.randomPersonName().slice(1) || '承渊');
-    const ancestorAge = api.rand(420, 660);
+    const ancestorAge = api.rand(260, 440);
 
     // 写入家族亲缘 G.social.kin
     if (G.social?.kin) {
@@ -168,7 +168,7 @@
       });
       ancKin.name = ancestorName;
       ancKin.ageAtBirth = ancestorAge;
-      ancKin.maxLife = 1050;
+      ancKin.maxLife = 100000;
       ancKin.modIsJindanAncestor = true;
       G.social.kin.unshift(ancKin);
 
@@ -189,17 +189,24 @@
     // 同步在大世界修士列表里落地这位金丹真君（让他真的参与世界风云与生死！）
     let worldActorId = null;
     if (Array.isArray(G.world?.cultivators)) {
+      const sectStr = typeof G.sect === 'string' ? G.sect : (G.sect?.name || `${surname}氏门阀`);
       const actor = {
         id: 'mod_jindan_anc_' + Date.now(),
         name: ancestorName,
         realm: '金丹',
+        realmIndex: 5,
         system: '紫府金丹',
         path: pathObj.name,
         age: ancestorAge,
-        maxLife: 1050,
+        maxLife: 100000,
         alive: true,
-        faction: G.sect || `${surname}氏门阀`,
+        sect: sectStr,
+        faction: sectStr,
         apt: 6,
+        daoHui: 112,
+        fortune: 108,
+        authorities: [],
+        studentIds: [],
         note: `${surname}氏直系金丹真君老祖`,
         modIsPlayerAncestor: true,
       };
@@ -264,7 +271,7 @@
     // 情况 1：老祖在大劫或寿尽中崩落 -> 门阀动荡
     if (!alive && !info.notifiedFall) {
       info.notifiedFall = true;
-      G.goldAid = Math.max(0, (G.goldAid || 0) - 2);
+      G.goldAid = Math.max(0, (G.goldAid || 0) - 0.04);
       api.addCoreEvent(
         G.age,
         `【真君崩落】直系老祖「${info.ancestorName}真君」终究淡出尘世。昔日对门阀敬畏有加的周边势力顿时眼神生变，门庭气象骤然转寒。`,
@@ -304,12 +311,13 @@
       } else if (roll === 2) {
         // 门阀嫡庶内卷
         const gain = api.rand(2, 4);
-        G.daoHui = Math.min(115, G.daoHui + gain);
-        if (tier === 3) G.purpleAid = (G.purpleAid || 0) + 1;
+        G.daoHui = (G.daoHui || 0) + gain;
+        G.wisdom = G.daoHui;
+        if (tier === 3) G.purpleAid = Math.min(0.24, (G.purpleAid || 0) + 0.03);
         api.addEvent(
           G.age,
           '',
-          `族中数位筑基堂兄暗中争夺掌库紫府名下的求法配额，唇枪舌剑步步紧逼。你在门阀倾轧中早早看透人情冷暖，道慧精进（+${gain}）${tier === 3 ? '，并争得一分参紫助力' : ''}。`,
+          `族中数位筑基堂兄暗中争夺掌库紫府名下的求法配额，唇枪舌剑步步紧逼。你在门阀倾轧中早早看透人情冷暖，道慧精进（+${gain}）${tier === 3 ? '，并争得一分叩紫府助力（+3%）' : ''}。`,
           '嫡庶争锋'
         );
       } else if (tier >= 2) {
@@ -332,16 +340,16 @@
         info.purpleUnlockAnnounced = true;
         info.lastPurpleEventAge = G.age;
         G.resource += 180;
-        G.goldAid = (G.goldAid || 0) + 1;
+        G.goldAid = Math.min(0.24, (G.goldAid || 0) + 0.04);
         api.addCoreEvent(
           G.age,
-          `【真君嫡脉成紫府】${G.name}终跨参紫仙槛！既有紫府真人之体面，背后又立着在世金丹「${info.ancestorName}真君」，诸派紫府纷纷备礼递帖，不敢再视作寻常晚辈。`,
+          `【真君嫡脉成紫府】${G.name}终登紫府仙槛！既有紫府真人之体面，背后又立着在世金丹「${info.ancestorName}真君」，诸派紫府纷纷备礼递帖，不敢再视作寻常晚辈。`,
           '登堂上桌'
         );
         api.addEvent(
           G.age,
           'major',
-          `你一朝证得紫府，才真正体会到“金丹后裔”四字的分量！往日对你视若无睹的周边诸派紫府真人，今朝皆亲派使者奉上重礼贺帖（资粮+180，求金助力+1），言辞间已将你视作平起平坐、甚至须敬三分的云端人物。`,
+          `你一朝证得紫府，才真正体会到“金丹后裔”四字的分量！往日对你视若无睹的周边诸派紫府真人，今朝皆亲派使者奉上重礼贺帖（资粮+180，求金助力+4%），言辞间已将你视作平起平坐、甚至须敬三分的云端人物。`,
           '紫府贺帖'
         );
         return;
@@ -357,27 +365,29 @@
         (c) => c.alive && c.realm === '紫府' && c.name !== G.name
       );
       const guest = liveZifu.length ? api.pick(liveZifu) : null;
+      const guestSect = guest ? (guest.sect || guest.faction || '') : '';
       const guestLabel = guest
-        ? `${guest.faction ? guest.faction + '的' : ''}「${guest.name}真人」`
+        ? `${guestSect ? guestSect + '的' : ''}「${guest.name}真人」`
         : '邻境一位老牌紫府真人';
 
       const roll = api.rand(1, 3);
       if (roll <= 2) {
         const gift = api.rand(85, 165);
         G.resource += gift;
-        G.fortune = Math.min(130, G.fortune + api.rand(2, 5));
+        G.fortune = (G.fortune || 0) + api.rand(2, 4);
         const lines = [
           `${guestLabel}亲携灵茶秘录登门拜会，同为紫府真人却对你极尽礼数，席间奉上${gift}灵石厚礼，隐晦恳请你在「${info.ancestorName}真君」面前替其山门美言几句。`,
           `你赴湖上紫府茶会，${guestLabel}主动让出主位并赠你一匣罕见灵物（资粮+${gift}）。唯有自己坐上了紫府席位，旁人才真肯把你当能通天的贵人来巴结。`,
         ];
         api.addEvent(G.age, 'good', api.pick(lines), '紫府结交');
       } else {
-        G.goldAid = (G.goldAid || 0) + 1;
-        G.daoHui = Math.min(115, G.daoHui + 3);
+        G.goldAid = Math.min(0.24, (G.goldAid || 0) + 0.03);
+        G.daoHui = (G.daoHui || 0) + 3;
+        G.wisdom = G.daoHui;
         api.addEvent(
           G.age,
           'major',
-          `老祖「${info.ancestorName}真君」罕见降下一道法旨召你入云台问话，将一桩制衡敌派真君的暗棋交你执掌。既得真君青睐（求金助力+1、道慧+3），亦意味着你已正式踏入云端道争的刀锋之上。`,
+          `老祖「${info.ancestorName}真君」罕见降下一道法旨召你入云台问话，将一桩制衡敌派真君的暗棋交你执掌。既得真君青睐（求金助力+3%、道慧+3），亦意味着你已正式踏入云端道争的刀锋之上。`,
           '真君垂询'
         );
       }
