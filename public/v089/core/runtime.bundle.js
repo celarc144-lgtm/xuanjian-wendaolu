@@ -1404,9 +1404,9 @@ const v38RichSectBase=richSectEvent;
 richSectEvent=function(){if(!G||v35Tier(G.realm)<4)return v38RichSectBase();if(!G.sect){if(chance(.24))return foundPlayerSect(false);return false}const f=findWorldFaction(sectName()),tier=v35Tier(G.realm),r=Math.random();G.sectContribution=(G.sectContribution||0)+rand(2,6);if(tier>=5){if(r<.28){v38AddMerit(16,'主持真君层次山门议事',false);addEvent(G.age,'',`你召集峰主与长老，只定下未来数十年的传法、洞天与外部取舍。具体巡山、护送与看守，自有门下去做。`,'高位宗议');return true}if(r<.55){if(f)f.strength=clamp((f.strength||30)+rand(2,6),10,150);addEvent(G.age,'',`${sectName()}送来数份真人层次的请示，你择其中两件批复，其余退回让峰主自行处置。`,'山门决断');return true}return v38SectLayout()}if(r<.38){G.lectureUntil=Math.max(G.lectureUntil,G.age+12);addEvent(G.age,'good',`你在${sectName()}开坛一次，只讲真人以前的关窍。门中弟子各自领会，真正能走多远仍看他们自己。`,'真人讲法');return true}if(r<.70){G.resource+=rand(3,8);addEvent(G.age,'',`宗门请你裁定一处灵地与传法名额的归属。你不再亲自跑外务，而是决定哪些人、哪些峰值得继续投入。`,'真人宗议');return true}return false};
 
 const v38GateBase=currentGateText;
-currentGateText=function(){if(v38IsTrueHigh()){const h=v38EnsureHighRealm(),cd=Math.max(0,(h.nextManualAction||G.age)-G.age);return`${v38StageName(h.stage)} · 天地功绩 ${h.merit}/1000 · 尊修事${h.respectType} ${h.respectStage} ${h.respectProgress}/1000 · 执柄${(G.authorityKeys||[]).length} · ${cd?`高位行事${cd}年后再定`:'可定下一着'}`}return v38GateBase()};
+currentGateText=function(){if(v38IsTrueHigh()){const h=v38EnsureHighRealm(),cd=Math.max(0,(h.nextManualAction||G.age)-G.age);return`${v38StageName(h.stage)} · 天地功绩 ${h.merit}/1800 · 尊修事${h.respectType} ${h.respectStage} ${h.respectProgress}/1000 · 执柄${(G.authorityKeys||[]).length} · ${cd?`高位行事${cd}年后再定`:'可定下一着'}`}return v38GateBase()};
 const v38ProgressBase=progressInfo;
-progressInfo=function(){if(v38IsTrueHigh()){const h=v38EnsureHighRealm();return{value:Math.min(1000,h.merit),max:1000,label:`金丹功绩·${v38StageName(h.stage)}`}}return v38ProgressBase()};
+progressInfo=function(){if(v38IsTrueHigh()){const h=v38EnsureHighRealm();return{value:Math.min(1800,h.merit),max:1800,label:`金丹功绩·${v38StageName(h.stage)}`}}return v38ProgressBase()};
 
 const v38YearlyBase=yearlyMaintenance;
 yearlyMaintenance=function(){v38YearlyBase();if(v38IsTrueHigh())v38HighRealmYear()};
@@ -1414,7 +1414,7 @@ yearlyMaintenance=function(){v38YearlyBase();if(v38IsTrueHigh())v38HighRealmYear
 const v38HighRealmYearRaw=v38HighRealmYear;v38HighRealmYear=function(){const h=v38EnsureHighRealm();if(!h||h.lastProcessedAge===G.age)return;if(h)h.lastProcessedAge=G.age;return v38HighRealmYearRaw()};
 
 const v38RenderBase=render;
-render=function(){v38RenderBase();if(!G)return;if(G.birthplace){$('#charOrigin').textContent=`${G.origin.name} · ${G.birthplace.realm}·${G.birthplace.place}${G.sect?' · '+sectName()+(G.sectRank?' · '+G.sectRank:''):''}`;const mb=$('#mapBirthplace');if(mb)mb.textContent=`此世出生地：${G.birthplace.realm}·${G.birthplace.place}`}if($('#itemTags')){document.querySelectorAll('#itemTags .quality-tag').forEach(n=>n.remove());if(G.birthTraits?.length)$('#itemTags').insertAdjacentHTML('afterbegin',G.birthTraits.map(t=>`<span class="tag quality-tag talent-${t.rarity||'white'}">${V38_RARITIES[t.rarity||'white'].name}·${t.name}</span>`).join(''))}document.querySelectorAll('.high-action-wrap').forEach(n=>n.remove());document.querySelector('#highRealmStatus')?.remove();if(v38IsTrueHigh()){const h=v38EnsureHighRealm(),ws=$('#worldState');if(ws){const wrap=document.createElement('div');wrap.className='high-action-wrap';wrap.dataset.profilePane='修行';wrap.innerHTML=`<button id="highActionBtn" class="high-action-btn" ${G.age<(h.nextManualAction||0)?'disabled':''}>${G.age<(h.nextManualAction||0)?`高位行事 · ${h.nextManualAction-G.age}年后`:'高位行事 · 落子 / 争柄 / 尊修'}</button>`;ws.appendChild(wrap);const st=document.createElement('div');st.id='highRealmStatus';st.className='high-realm-status';st.dataset.profilePane='修行';st.innerHTML=`天地功绩 <b>${h.merit}/1000</b> · ${v38StageName(h.stage)} · 尊修事「${h.respectType}」${h.respectStage} · 金性余泽${h.goldStrands}缕${h.schemes.some(s=>!s.done)?` · 局中：${h.schemes.find(s=>!s.done).targetName}`:''}`;ws.appendChild(st);$('#highActionBtn')?.addEventListener('click',v38OpenHighActions)}if($('#itemTags')){$('#itemTags').insertAdjacentHTML('beforeend',`<span class="tag high-merit">功绩·${h.merit}</span>${h.goldStrands?`<span class="tag gold-strand">金性余泽·${h.goldStrands}</span>`:''}`)}}v37ApplyProfilePane?.()};
+render=function(){v38RenderBase();if(!G)return;if(G.birthplace){$('#charOrigin').textContent=`${G.origin.name} · ${G.birthplace.realm}·${G.birthplace.place}${G.sect?' · '+sectName()+(G.sectRank?' · '+G.sectRank:''):''}`;const mb=$('#mapBirthplace');if(mb)mb.textContent=`此世出生地：${G.birthplace.realm}·${G.birthplace.place}`}if($('#itemTags')){document.querySelectorAll('#itemTags .quality-tag').forEach(n=>n.remove());if(G.birthTraits?.length)$('#itemTags').insertAdjacentHTML('afterbegin',G.birthTraits.map(t=>`<span class="tag quality-tag talent-${t.rarity||'white'}">${V38_RARITIES[t.rarity||'white'].name}·${t.name}</span>`).join(''))}document.querySelectorAll('.high-action-wrap').forEach(n=>n.remove());document.querySelector('#highRealmStatus')?.remove();if(v38IsTrueHigh()){const h=v38EnsureHighRealm(),ws=$('#worldState');if(ws){const wrap=document.createElement('div');wrap.className='high-action-wrap';wrap.dataset.profilePane='修行';wrap.innerHTML=`<button id="highActionBtn" class="high-action-btn" ${G.age<(h.nextManualAction||0)?'disabled':''}>${G.age<(h.nextManualAction||0)?`高位行事 · ${h.nextManualAction-G.age}年后`:'高位行事 · 落子 / 争柄 / 尊修'}</button>`;ws.appendChild(wrap);const st=document.createElement('div');st.id='highRealmStatus';st.className='high-realm-status';st.dataset.profilePane='修行';st.innerHTML=`天地功绩 <b>${h.merit}/1800</b> · ${v38StageName(h.stage)} · 尊修事「${h.respectType}」${h.respectStage} · 金性余泽${h.goldStrands}缕${h.schemes.some(s=>!s.done)?` · 局中：${h.schemes.find(s=>!s.done).targetName}`:''}`;ws.appendChild(st);$('#highActionBtn')?.addEventListener('click',v38OpenHighActions)}if($('#itemTags')){$('#itemTags').insertAdjacentHTML('beforeend',`<span class="tag high-merit">功绩·${h.merit}</span>${h.goldStrands?`<span class="tag gold-strand">金性余泽·${h.goldStrands}</span>`:''}`)}}v37ApplyProfilePane?.()};
 
 /* 开局确认 */
 $('#startBtn').onclick=v38OpenSetup;$('#againBtn').onclick=v38OpenSetup;
@@ -2504,12 +2504,13 @@ function v43Related(a,b){return a===b||(['近邻','对炁','同根远亲','五�
 function v43SetAim(type,path=''){
  if(!G?.alive||G.system!=='紫府金丹'||!['筑基','紫府'].includes(G.realm)||!['正位','余位','闰位'].includes(type)||!G.path)return false;
  if(type!=='正位'&&G.path.name==='长庚'||type==='闰位'&&(G.path.name==='青宣'||!path||path===G.path.name||!v43Related(G.path.name,path)||!pathEraAvailable(pathByName(path),worldYear())))return false;
+ if(type==='正位'&&(G.path.upper?.length||0)<5)return false;
  if(type==='余位'&&!G.path.lower?.length)return false;
  v43State().aim={type,path:type==='闰位'?path:G.path.name};G.choicePending=false;
  addEvent(G.age,'major',`${G.name}将往后五法定为${type==='正位'?'本道五门上位神通，直求果位':type==='余位'?'四门本道上位、一门本道下位，求居余位':`四门${G.path.name}上位、一门${path}上位，求执闰位`}。`,'紫府定法');return true;
 }
-function v43AimChoice(){G.choicePending=true;showChoiceRaw('叩紫府 · 定五法',`${G.path.name}仙基将化作第一神通。此后神通沿所选位序修持；果、余、闰均须有空席才能求金。`,[
- {title:'求果',desc:'五门本道上位神通；果位唯一。',fn:()=>v43SetAim('正位')},
+function v43AimChoice(){G.choicePending=true;const lackUpper=(G.path?.upper?.length||0)<5;showChoiceRaw('叩紫府 · 定五法',`${G.path.name}仙基将化作第一神通。${lackUpper?`本道现存上位神通仅${G.path.upper.length}门，正果法路残缺，须择求余或执闰。`:'此后神通沿所选位序修持；果、余、闰均须有空席才能求金。'}`,[
+ {title:lackUpper?'求果（上位神通不足五门）':'求果',desc:lackUpper?`${G.path.name}现存上位仅${G.path.upper.length}门，不可凑齐五上位求果，请改选求余或执闰。`:'五门本道上位神通；果位唯一。',fn:()=>{if(!v43SetAim('正位')){toast(`${G.path.name}上位神通不足五门，请改求余位或闰位`);v43AimChoice()}}},
  {title:'求余',desc:'四上位、一下位；长庚不可求余。',fn:()=>{if(!v43SetAim('余位')){toast('本道没有可用余位法路');v43AimChoice()}}},
  {title:'执闰',desc:'四根一显；择有法理关联的外道上位。',fn:()=>v43InterChoice()}
  ])}
@@ -6966,9 +6967,15 @@ let flushSave = null;
   }
   clearDecision=function(token=null){
     if(token!=null&&token!==decisionToken)return;
+    if(token==null)decisionToken++;
     if(decisionDock){decisionDock.innerHTML='';decisionDock.hidden=true}
+    document.querySelector('#modal-choice')?.classList.remove('open','v78-path-choice');
     decisionCustom=null;gate=false;v78OuterManualPaused=null;if(G)G.choicePending=false;
   }
+  const v76ClearFinishBase=finishGame;
+  finishGame=function(...a){clearDecision();return v76ClearFinishBase.apply(this,a)};
+  const v76ClearNewBase=newGame;
+  newGame=function(...a){clearDecision();document.querySelectorAll('.modal.open').forEach(m=>{if(m.id!=='modal-setup')m.classList.remove('open')});return v76ClearNewBase.apply(this,a)};
   function autoChoice(title,choices){
     if(!Array.isArray(choices)||!choices.length)return null;
     if(/牵丝现形/.test(title))return choices.find(c=>/装作不知/.test(c.title))||choices.at(-1);
