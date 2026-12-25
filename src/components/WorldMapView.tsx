@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { Compass, Eye, ShieldAlert, ShoppingBag, Sparkles, Users } from 'lucide-react';
-import { REALM_META, formatRealm } from '../engine/constants';
+import React, { useMemo, useState } from 'react';
+import { Atlas } from './Atlas';
 import { WORLD_MAP_NODES, getMapNode } from '../engine/mapData';
-import { GameState } from '../engine/types';
+import { GameState, MapNode } from '../engine/types';
+import { Divider, Pips, RealmSeal, Seal } from '../ui/kit';
+import { MAP_H, MAP_W, MapDefs, MapTerrain, NodeIcon, SERIF_FONT, BRUSH_FONT, mapLabel } from './map/MapArt';
 
 interface WorldMapViewProps {
   state: GameState;
@@ -11,12 +12,41 @@ interface WorldMapViewProps {
   onSelectNpcToSocial: (npcId: string) => void;
 }
 
-export const WorldMapView: React.FC<WorldMapViewProps> = ({
-  state,
-  onTravel,
-  onMarketBuy,
-  onSelectNpcToSocial,
-}) => {
+function hash(s: string) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function routePath(a: MapNode, b: MapNode) {
+  const [p, q] = a.id < b.id ? [a, b] : [b, a];
+  const mx = (p.x + q.x) / 2;
+  const my = (p.y + q.y) / 2;
+  const dx = q.x - p.x;
+  const dy = q.y - p.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const sign = hash(p.id + q.id) % 2 === 0 ? 1 : -1;
+  const off = len * 0.11 * sign;
+  const cx = mx + (-dy / len) * off;
+  const cy = my + (dx / len) * off;
+  return `M ${p.x} ${p.y} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${q.x} ${q.y}`;
+}
+
+const TIER_SEAL: Record<MapNode['tier'], string> = {
+  村落: '村',
+  坊市: '市',
+  灵地: '灵',
+  世家: '族',
+  仙门: '门',
+  仙宗: '宗',
+  险地: '险',
+  释魔大派: '寺',
+};
+
+export const WorldMapView: React.FC<WorldMapViewProps> = ({ state, onTravel, onMarketBuy, onSelectNpcToSocial }) => {
   const player = state.characters[state.playerId];
   const [selectedNodeId, setSelectedNodeId] = useState<string>(player.locationId);
 
@@ -24,258 +54,271 @@ export const WorldMapView: React.FC<WorldMapViewProps> = ({
   const currentNode = getMapNode(player.locationId);
   const isHere = selectedNode.id === player.locationId;
   const isNeighbor = currentNode.neighbors.includes(selectedNode.id);
+  const cost = isNeighbor ? 1 : 2;
+
+  const countByNode = useMemo(() => {
+    const m: Record<string, number> = {};
+    Object.values(state.characters).forEach((c) => {
+      if (c.alive && c.id !== player.id) m[c.locationId] = (m[c.locationId] || 0) + 1;
+    });
+    return m;
+  }, [state.characters, player.id]);
 
   const npcsAtNode = Object.values(state.characters)
     .filter((c) => c.alive && c.id !== player.id && c.locationId === selectedNode.id)
     .sort((a, b) => b.combatPower - a.combatPower);
 
-  // 去重绘制路线
-  const edges: Array<{ from: (typeof WORLD_MAP_NODES)[0]; to: (typeof WORLD_MAP_NODES)[0] }> = [];
-  const seen = new Set<string>();
-  WORLD_MAP_NODES.forEach((n) => {
-    n.neighbors.forEach((nbId) => {
-      const key = [n.id, nbId].sort().join('--');
-      if (!seen.has(key)) {
+  const edges = useMemo(() => {
+    const out: Array<{ key: string; a: MapNode; b: MapNode; d: string }> = [];
+    const seen = new Set<string>();
+    WORLD_MAP_NODES.forEach((n) => {
+      n.neighbors.forEach((nbId) => {
+        const key = [n.id, nbId].sort().join('--');
+        if (seen.has(key)) return;
         seen.add(key);
         const nb = getMapNode(nbId);
-        edges.push({ from: n, to: nb });
-      }
+        out.push({ key, a: n, b: nb, d: routePath(n, nb) });
+      });
     });
-  });
+    return out;
+  }, []);
+
+  const surname = player.name.slice(0, 1);
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-      {/* 左侧：古风水墨 SVG 舆图 */}
-      <div className="xl:col-span-8 ink-panel rounded-2xl p-4 flex flex-col">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div>
-            <h2 className="font-serif-cn text-lg font-bold text-[#f3e1b4] flex items-center gap-2">
-              <Compass className="w-5 h-5 text-[#d4a853]" />
-              越国南五郡 · 三宗七门 · 江南诸国舆图
-            </h2>
-            <p className="text-xs text-[#968e7e]">
-              点击各地查看坐镇紫府/金丹与停留修士；相邻迁徙耗 1 行动力，跨郡远行耗 2 行动力
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#b4ab98]">
-            <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#3fb89a] inline-block" /> 自身所在
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full border-2 border-[#b48bff] inline-block" /> 紫府坐镇
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full border-2 border-[#f2cf7e] bg-[#f2cf7e]/30 inline-block" /> 金丹显世
-            </span>
-          </div>
+    <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_330px] gap-5 fade-up">
+      {/* ======================= 舆图 ======================= */}
+      <div className="brocade p-2.5 md:p-3.5">
+        <div className="flex items-center justify-between pb-3"><span className="font-kai text-gold-2">越国江南 · 行走图</span>
+          <Atlas small place={({wangyue_lake:'望月湖',qingchi_mountain:'青池宗',lixia_county:'黎夏',bianyan_mountain:'边燕山',zhao_lianhua:'赵国',xu_wasteland:'北疆',jiangnan_qingxuan:'江南',wu_taihu:'吴国'} as Record<string,string>)[selectedNode.id]||'越国'}/>
         </div>
+        <div className="relative border border-[#5a4530]/70 overflow-hidden" style={{ boxShadow: '0 0 0 1px rgba(0,0,0,0.6)' }}>
+          <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className="block w-full h-auto select-none" role="img" aria-label="越国江南舆图">
+            <MapDefs />
+            <MapTerrain />
 
-        <div className="relative rounded-xl overflow-hidden border border-[#d4a853]/20 bg-[#0c1017]">
-          <svg viewBox="0 0 960 620" className="w-full h-auto select-none">
-            <defs>
-              <radialGradient id="lakeGrad" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#1c4a58" stopOpacity="0.65" />
-                <stop offset="100%" stopColor="#0f232c" stopOpacity="0.1" />
-              </radialGradient>
-              <radialGradient id="mistGrad" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#d4a853" stopOpacity="0.08" />
-                <stop offset="100%" stopColor="#0b0e13" stopOpacity="0" />
-              </radialGradient>
-            </defs>
+            {/* 驿路 */}
+            <g fill="none" strokeLinecap="round">
+              {edges.map(({ key, a, b, d }) => {
+                const fromHere = a.id === player.locationId || b.id === player.locationId;
+                const toSel = fromHere && (a.id === selectedNode.id || b.id === selectedNode.id);
+                return (
+                  <g key={key}>
+                    <path d={d} stroke="#f0e4c4" strokeOpacity={0.55} strokeWidth={fromHere ? 4 : 3} />
+                    <path
+                      d={d}
+                      stroke={fromHere ? '#a8321f' : '#5a4128'}
+                      strokeOpacity={fromHere ? (toSel ? 0.95 : 0.7) : 0.55}
+                      strokeWidth={toSel ? 2.2 : fromHere ? 1.6 : 1.1}
+                      strokeDasharray={fromHere ? '7 4' : '1.2 4'}
+                      className={fromHere ? 'march' : undefined}
+                    />
+                  </g>
+                );
+              })}
+            </g>
 
-            {/* 区域水墨底晕 */}
-            <rect x="0" y="0" width="960" height="620" fill="#0d1118" />
-            <ellipse cx="350" cy="355" rx="108" ry="62" fill="url(#lakeGrad)" />
-            <ellipse cx="525" cy="225" rx="180" ry="120" fill="url(#mistGrad)" />
-
-            {/* 水墨地形文字水印 */}
-            <text x="85" y="585" fill="#d4a853" fillOpacity="0.14" fontSize="28" className="font-serif-cn">
-              越国 · 南五郡
-            </text>
-            <text x="435" y="185" fill="#d4a853" fillOpacity="0.13" fontSize="26" className="font-serif-cn">
-              越国三宗腹地
-            </text>
-            <text x="720" y="575" fill="#d4a853" fillOpacity="0.14" fontSize="24" className="font-serif-cn">
-              江南道
-            </text>
-            <text x="580" y="52" fill="#c93b3b" fillOpacity="0.2" fontSize="20" className="font-serif-cn">
-              北疆 · 徐国废土
-            </text>
-            <text x="35" y="88" fill="#a478ff" fillOpacity="0.18" fontSize="19" className="font-serif-cn">
-              西境 · 赵国
-            </text>
-            <text x="805" y="155" fill="#60a5fa" fillOpacity="0.18" fontSize="20" className="font-serif-cn">
-              东邻 · 吴国
-            </text>
-
-            {/* 眉尺河与大黎山装饰曲线 */}
-            <path
-              d="M 225 565 Q 285 505 345 475 T 350 355"
-              fill="none"
-              stroke="#3fb89a"
-              strokeOpacity="0.22"
-              strokeWidth="4"
-              strokeDasharray="6 4"
-            />
-
-            {/* 节点交通连线 */}
-            {edges.map(({ from, to }) => {
-              const highlight =
-                from.id === player.locationId ||
-                to.id === player.locationId ||
-                from.id === selectedNode.id ||
-                to.id === selectedNode.id;
-              return (
-                <line
-                  key={`${from.id}-${to.id}`}
-                  x1={from.x}
-                  y1={from.y}
-                  x2={to.x}
-                  y2={to.y}
-                  stroke={highlight ? '#d4a853' : '#576071'}
-                  strokeOpacity={highlight ? 0.5 : 0.25}
-                  strokeWidth={highlight ? 1.8 : 1.1}
-                  strokeDasharray={highlight ? undefined : '4 4'}
-                />
-              );
-            })}
-
-            {/* 地图节点 */}
+            {/* 地点 */}
             {WORLD_MAP_NODES.map((node) => {
-              const isPlayerHere = node.id === player.locationId;
-              const isSelected = node.id === selectedNode.id;
-              const count = Object.values(state.characters).filter(
-                (c) => c.alive && c.id !== player.id && c.locationId === node.id
-              ).length;
-
-              const radius = node.hasJindanWatch ? 14 : node.hasZifuWatch ? 11 : 8.5;
-              const fill = isPlayerHere
-                ? '#3fb89a'
-                : node.hasJindanWatch
-                  ? '#382a12'
-                  : node.hasZifuWatch
-                    ? '#231b38'
-                    : '#18202c';
-              const stroke = isSelected
-                ? '#fff1c1'
-                : node.hasJindanWatch
-                  ? '#f2cf7e'
-                  : node.hasZifuWatch
-                    ? '#b48bff'
-                    : '#7b879c';
-
+              const here = node.id === player.locationId;
+              const sel = node.id === selectedNode.id;
+              const count = countByNode[node.id] || 0;
+              const [main, sub] = mapLabel(node);
+              const big = node.tier === '仙宗' || node.tier === '释魔大派';
+              const labelY = node.y + (big ? 22 : 21);
               return (
-                <g
-                  key={node.id}
-                  onClick={() => setSelectedNodeId(node.id)}
-                  className="cursor-pointer group"
-                >
-                  {isPlayerHere && (
-                    <circle
-                      cx={node.x}
-                      cy={node.y}
-                      r={radius + 8}
+                <g key={node.id} className="map-node" onClick={() => setSelectedNodeId(node.id)}>
+                  <title>{node.name}</title>
+                  <circle cx={node.x} cy={node.y} r={26} fill="transparent" />
+                  <ellipse cx={node.x} cy={node.y + 8} rx={20} ry={6} fill="url(#g-ground)" />
+
+                  {node.hasJindanWatch && (
+                    <g transform={`translate(${node.x} ${node.y - 4})`} style={{ pointerEvents: 'none' }}>
+                      <circle r={30} fill="url(#g-gold-halo)" />
+                      <g className="spin-slow">
+                        {Array.from({ length: 16 }).map((_, i) => {
+                          const ang = (i / 16) * Math.PI * 2;
+                          const r1 = 17;
+                          const r2 = i % 2 === 0 ? 29 : 24;
+                          return (
+                            <line
+                              key={i}
+                              x1={Math.cos(ang) * r1}
+                              y1={Math.sin(ang) * r1}
+                              x2={Math.cos(ang) * r2}
+                              y2={Math.sin(ang) * r2}
+                              stroke="#b8862f"
+                              strokeOpacity={0.55}
+                              strokeWidth={0.8}
+                            />
+                          );
+                        })}
+                      </g>
+                    </g>
+                  )}
+                  {!node.hasJindanWatch && node.hasZifuWatch && (
+                    <g transform={`translate(${node.x} ${node.y - 2})`} style={{ pointerEvents: 'none' }}>
+                      <circle r={20} fill="url(#g-violet-halo)" />
+                      <circle r={17} fill="none" stroke="#6b3d80" strokeOpacity={0.55} strokeWidth={0.9} strokeDasharray="2 3" />
+                    </g>
+                  )}
+
+                  {here && (
+                    <g transform={`translate(${node.x} ${node.y})`} style={{ pointerEvents: 'none' }}>
+                      <circle r={16} fill="none" stroke="#a8321f" strokeWidth={1.4} className="ink-ripple" />
+                      <circle r={16} fill="none" stroke="#a8321f" strokeWidth={1.1} className="ink-ripple ink-ripple-delay" />
+                    </g>
+                  )}
+
+                  <g className="node-icon" transform={`translate(${node.x} ${node.y}) scale(${big ? 1.12 : 1})`}>
+                    <NodeIcon tier={node.tier} />
+                  </g>
+
+                  {sel && (
+                    <path
+                      d={`M ${node.x - 25} ${node.y + 3} A 25 23 0 1 1 ${node.x - 19} ${node.y + 15}`}
                       fill="none"
-                      stroke="#3fb89a"
-                      strokeWidth="1.5"
-                      strokeOpacity="0.65"
-                      className="animate-pulse-glow"
+                      stroke="#a8321f"
+                      strokeWidth={2.2}
+                      strokeLinecap="round"
+                      strokeOpacity={0.9}
+                      style={{ pointerEvents: 'none' }}
                     />
                   )}
-                  {isSelected && (
-                    <circle
-                      cx={node.x}
-                      cy={node.y}
-                      r={radius + 5}
-                      fill="none"
-                      stroke="#f6df9d"
-                      strokeWidth="1.5"
-                      strokeDasharray="3 2"
-                    />
+
+                  {here && (
+                    <g transform={`translate(${node.x + 13} ${node.y - 8})`} style={{ pointerEvents: 'none' }}>
+                      <line x1={0} y1={10} x2={0} y2={-26} stroke="#2b2118" strokeWidth={1.2} />
+                      <path d="M 0 -26 H 17 L 13.5 -19.5 L 17 -13 H 0 Z" fill="#a8321f" stroke="#5a1a10" strokeWidth={0.6} />
+                      <text x={7.6} y={-16} fontSize={9.5} textAnchor="middle" fill="#f6e4cf" fontFamily={BRUSH_FONT}>
+                        {surname}
+                      </text>
+                    </g>
                   )}
-                  <circle
-                    cx={node.x}
-                    cy={node.y}
-                    r={radius}
-                    fill={fill}
-                    stroke={stroke}
-                    strokeWidth={node.hasJindanWatch ? 2.6 : 1.8}
-                  />
-                  {/* 人数小角标 */}
+
                   {count > 0 && (
-                    <g transform={`translate(${node.x + radius + 2}, ${node.y - radius - 2})`}>
-                      <circle r="7.5" fill="#131924" stroke="#d4a853" strokeOpacity="0.5" strokeWidth="1" />
-                      <text
-                        textAnchor="middle"
-                        dy="3.2"
-                        fontSize="9"
-                        fill="#e8d6ac"
-                        fontWeight="bold"
-                      >
+                    <g transform={`translate(${node.x - 17} ${node.y - 12})`} style={{ pointerEvents: 'none' }}>
+                      <rect x={-7} y={-6.5} width={14} height={13} fill="#2b2118" stroke="#efe3c4" strokeWidth={0.8} rx={1} />
+                      <text y={3.2} fontSize={9} textAnchor="middle" fill="#efe3c4" fontFamily={SERIF_FONT} fontWeight={700}>
                         {count}
                       </text>
                     </g>
                   )}
-                  {/* 节点文字 */}
+
                   <text
+                    className="node-label"
                     x={node.x}
-                    y={node.y + radius + 15}
+                    y={labelY}
                     textAnchor="middle"
-                    fontSize={node.hasJindanWatch ? '12.5' : '11.5'}
-                    fontWeight={isSelected || isPlayerHere ? 'bold' : 'normal'}
-                    fill={isSelected ? '#fff3cc' : isPlayerHere ? '#74ebd0' : '#d5ccb9'}
-                    className="font-serif-cn"
+                    fontFamily={SERIF_FONT}
+                    fontSize={big ? 13.5 : 12.5}
+                    fontWeight={sel || here ? 900 : 700}
+                    fill={here ? '#7d2419' : '#2b2118'}
+                    stroke="#efe3c4"
+                    strokeWidth={3.4}
+                    strokeOpacity={0.92}
+                    strokeLinejoin="round"
+                    paintOrder="stroke"
+                    letterSpacing={1}
                   >
-                    {node.name}
+                    {main}
                   </text>
+                  {sub && (
+                    <text
+                      x={node.x}
+                      y={labelY + 12}
+                      textAnchor="middle"
+                      fontFamily={SERIF_FONT}
+                      fontSize={9}
+                      fill="#5a4128"
+                      stroke="#efe3c4"
+                      strokeWidth={2.6}
+                      strokeOpacity={0.85}
+                      paintOrder="stroke"
+                      letterSpacing={1}
+                    >
+                      {sub}
+                    </text>
+                  )}
                 </g>
               );
             })}
           </svg>
         </div>
+
+        {/* 图例 · 装裱下沿 */}
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-1 pt-3 text-[11.5px] text-ash">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block w-5 h-[2px]" style={{ background: 'repeating-linear-gradient(90deg,#d4553a 0 6px,transparent 6px 9px)' }} />
+              可达驿路
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block w-3 h-3 rounded-full" style={{ background: 'radial-gradient(#f6d98f, #e2b85e00 70%)', boxShadow: '0 0 0 1px #b8862f66' }} />
+              金丹显世
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block w-3 h-3 rounded-full border border-dashed border-[#ad85c4]" />
+              紫府坐镇
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block w-3 h-3 bg-[#2b2118] border border-[#efe3c4]/70 text-[8px] leading-[10px] text-center text-paper">
+                n
+              </span>
+              驻留修士
+            </span>
+          </div>
+          <span className="font-kai text-dust">点选地点观其地志 · 邻地御风耗一行动 · 跨郡远行耗二</span>
+        </div>
       </div>
 
-      {/* 右侧：选中地点详情、迁徙、坊市采买与当地人物 */}
-      <div className="xl:col-span-4 space-y-4">
-        <div className="ink-panel rounded-2xl p-5 space-y-3.5">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <span className="text-[11px] text-[#d4a853] tracking-wider">
+      {/* ======================= 地志 ======================= */}
+      <aside className="flex flex-col gap-4 min-w-0">
+        <div className="lacquer p-5" key={selectedNode.id}>
+          <div className="flex items-start gap-3 fade-up">
+            <Seal text={TIER_SEAL[selectedNode.tier]} size={40} />
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] tracking-[0.3em] text-gold-dim">
                 {selectedNode.region} · {selectedNode.tier}
-              </span>
-              <h3 className="font-serif-cn text-xl font-bold text-[#f7e7c2] mt-0.5">
-                {selectedNode.name}
-              </h3>
+              </div>
+              <h3 className="font-brush text-[30px] leading-tight text-gold-2 tracking-wider mt-0.5">{selectedNode.name}</h3>
             </div>
-            <span className="text-xs px-2.5 py-1 rounded-lg bg-[#192130] border border-[#d4a853]/30 text-[#ebd298]">
-              {selectedNode.spiritLevel}阶灵氛
+          </div>
+
+          <div className="flex items-center justify-between mt-3 text-[12px]">
+            <span className="text-dust tracking-widest">灵氛</span>
+            <span className="flex items-center gap-2">
+              <Pips value={selectedNode.spiritLevel} />
+              <span className="text-gold font-semibold">{selectedNode.spiritLevel} 阶</span>
             </span>
           </div>
 
-          <p className="text-xs text-[#aba28f] leading-relaxed">{selectedNode.desc}</p>
+          <Divider className="my-3.5" />
 
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="rounded-lg bg-[#0f141c] p-2.5 border border-[#d4a853]/15">
-              <div className="text-[11px] text-[#847c6d]">实控势力</div>
-              <div className="text-[#e7dbc2] font-medium mt-0.5">{selectedNode.factionName}</div>
-            </div>
-            <div className="rounded-lg bg-[#0f141c] p-2.5 border border-[#d4a853]/15">
-              <div className="text-[11px] text-[#847c6d]">高修威压</div>
-              <div className="mt-0.5 font-medium">
-                {selectedNode.hasJindanWatch ? (
-                  <span className="text-amber-300">金丹真君显世</span>
-                ) : selectedNode.hasZifuWatch ? (
-                  <span className="text-violet-300">紫府真人坐镇</span>
-                ) : (
-                  <span className="text-emerald-300">无紫府常驻</span>
-                )}
-              </div>
-            </div>
-          </div>
+          <p className="font-kai text-[14px] leading-7 text-[#cfc3a8] indent-[2em]">{selectedNode.desc}</p>
+
+          <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[12.5px]">
+            <dt className="text-dust tracking-widest">实控</dt>
+            <dd className="text-bone">{selectedNode.factionName}</dd>
+            <dt className="text-dust tracking-widest">威压</dt>
+            <dd>
+              {selectedNode.hasJindanWatch ? (
+                <span className="text-[#e0bd72]">金丹真君显世</span>
+              ) : selectedNode.hasZifuWatch ? (
+                <span className="text-[#ad85c4]">紫府真人坐镇</span>
+              ) : (
+                <span className="text-[#7fae8a]">无紫府常驻</span>
+              )}
+            </dd>
+            <dt className="text-dust tracking-widest">驿程</dt>
+            <dd className="text-bone">
+              {isHere ? '身在此地' : isNeighbor ? `与${currentNode.name}相邻` : '跨郡远行'}
+            </dd>
+          </dl>
 
           {(selectedNode.hasJindanWatch || selectedNode.hasZifuWatch) && (
-            <div className="flex items-start gap-2 rounded-lg bg-amber-950/35 border border-amber-500/30 p-2.5 text-[11px] text-amber-200/90">
-              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+            <div className="mt-4 flex gap-2.5 items-start border-l-2 border-cinnabar bg-cinnabar/10 px-3 py-2.5 text-[12px] leading-relaxed text-[#e8c9b5]">
+              <span className="font-brush text-cinnabar-2 text-base leading-none mt-0.5">禁</span>
               <span>
                 {selectedNode.hasJindanWatch
                   ? '此地有金丹真君坐镇！金丹以下严禁私自动刀坏规矩，违者灰飞烟灭。'
@@ -284,98 +327,92 @@ export const WorldMapView: React.FC<WorldMapViewProps> = ({
             </div>
           )}
 
-          {!isHere ? (
-            <button
-              onClick={() => onTravel(selectedNode.id)}
-              className="w-full py-2.5 rounded-xl bg-[#d4a853]/20 hover:bg-[#d4a853]/30 border border-[#d4a853]/60 text-[#f5dfab] font-medium text-sm transition cursor-pointer"
-            >
-              御风前往此地（消耗 {isNeighbor ? 1 : 2} 行动力）
-            </button>
-          ) : (
-            <div className="text-center text-xs py-2 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-emerald-300">
-              你当前正身处 {selectedNode.name}
-            </div>
-          )}
+          <div className="mt-5">
+            {!isHere ? (
+              <button onClick={() => onTravel(selectedNode.id)} className="btn btn-cinnabar w-full py-3 text-[15px]">
+                御风启程
+                <span className="text-[12px] opacity-85 tracking-normal">· 耗 {cost} 行动</span>
+              </button>
+            ) : (
+              <div className="text-center py-2.5 border border-[#7fae8a]/35 bg-[#7fae8a]/8 text-[#9cc7a6] text-[13px] tracking-[0.2em]">
+                此身正在 {selectedNode.name}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* 坊市与仙城采买（在身处当地时可用） */}
         {isHere && (
-          <div className="ink-panel rounded-2xl p-4 space-y-2.5">
-            <div className="text-sm font-serif-cn font-bold text-[#edd9ac] flex items-center gap-1.5">
-              <ShoppingBag className="w-4 h-4 text-[#d4a853]" />
-              坊市暗桩采买（每次耗 1 行动力）
+          <div className="lacquer p-5">
+            <div className="flex items-baseline justify-between">
+              <h4 className="font-brush text-[22px] text-gold-2 tracking-wider">坊市暗桩</h4>
+              <span className="text-[11px] text-dust">每次采买耗一行动</span>
             </div>
-            <div className="grid grid-cols-1 gap-2">
-              <button
-                onClick={() => onMarketBuy('pill')}
-                className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#151c27] hover:bg-[#1e2736] border border-[#d4a853]/20 text-xs transition cursor-pointer"
-              >
-                <span className="text-[#e6dac0]">培元灵丹（疗伤 -45%，修为 +12%）</span>
-                <span className="text-amber-300 font-semibold">45 灵石</span>
-              </button>
+            <div className="mt-3 divide-y divide-[#c9a45c]/12">
+              <MarketRow name="培元灵丹" note="疗伤四成半 · 修为一成二" price={45} onClick={() => onMarketBuy('pill')} />
               {player.qiPurity !== 'zhengfa' && (
-                <button
-                  onClick={() => onMarketBuy('zhengfa')}
-                  className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#1c1a2a] hover:bg-[#27233a] border border-violet-500/35 text-xs transition cursor-pointer"
-                >
-                  <span className="text-violet-200">黑市正法残卷（洗脱杂气，可谋筑基！）</span>
-                  <span className="text-amber-300 font-semibold">180 灵石</span>
-                </button>
+                <MarketRow name="黑市正法残卷" note="洗脱杂气，可谋筑基" price={180} accent="#ad85c4" onClick={() => onMarketBuy('zhengfa')} />
               )}
               {!player.hasZhujiItem && player.realm === 'lianqi' && (
-                <button
-                  onClick={() => onMarketBuy('zhuji_item')}
-                  className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#1a2230] hover:bg-[#232f42] border border-sky-500/35 text-xs transition cursor-pointer"
-                >
-                  <span className="text-sky-200">仙坊暗拍 · 筑基灵物（破筑基必备）</span>
-                  <span className="text-amber-300 font-semibold">680 灵石</span>
-                </button>
+                <MarketRow name="仙坊暗拍 · 筑基灵物" note="破筑基必备" price={680} accent="#6aa1b4" onClick={() => onMarketBuy('zhuji_item')} />
               )}
             </div>
           </div>
         )}
 
-        {/* 当地停留修士快览 */}
-        <div className="ink-panel rounded-2xl p-4 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <div className="text-sm font-serif-cn font-bold text-[#edd9ac] flex items-center gap-1.5">
-              <Users className="w-4 h-4 text-[#d4a853]" />
-              此地修士（{npcsAtNode.length}）
-            </div>
-            <span className="text-[11px] text-[#8d8575]">点击直入社交博弈</span>
+        <div className="lacquer p-5 flex-1 min-h-0">
+          <div className="flex items-baseline justify-between">
+            <h4 className="font-brush text-[22px] text-gold-2 tracking-wider">此地人物</h4>
+            <span className="text-[11px] text-dust">{npcsAtNode.length} 人 · 点选入交涉</span>
           </div>
-
           {npcsAtNode.length === 0 ? (
-            <div className="text-xs text-[#7c7567] py-4 text-center">此地暂无有名有姓的修士露面。</div>
+            <div className="font-kai text-[13px] text-dust py-6 text-center">此地暂无有名有姓的修士露面。</div>
           ) : (
-            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+            <ul className="mt-3 space-y-1 max-h-72 overflow-y-auto pr-1">
               {npcsAtNode.map((npc) => (
-                <button
-                  key={npc.id}
-                  onClick={() => onSelectNpcToSocial(npc.id)}
-                  className="w-full text-left p-2.5 rounded-xl bg-[#131924] hover:bg-[#1c2434] border border-[#d4a853]/15 hover:border-[#d4a853]/45 transition flex items-center justify-between gap-2 cursor-pointer"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-semibold text-[#f1e5ca] truncate">{npc.name}</span>
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded border ${REALM_META[npc.realm].badgeClass}`}>
-                        {formatRealm(npc.realm, npc.subStage, npc.qiPurity)}
-                      </span>
+                <li key={npc.id}>
+                  <button
+                    onClick={() => onSelectNpcToSocial(npc.id)}
+                    className="group w-full text-left px-2.5 py-2 flex items-center justify-between gap-2 border-l-2 border-transparent hover:border-cinnabar hover:bg-white/[0.03] transition cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[14px] font-semibold text-bone truncate">{npc.name}</span>
+                        <RealmSeal realm={npc.realm} subStage={npc.subStage} qiPurity={npc.qiPurity} size="xs" />
+                      </div>
+                      <div className="text-[11px] text-dust truncate mt-0.5">
+                        {npc.title} · {npc.personality}
+                      </div>
                     </div>
-                    <div className="text-[11px] text-[#968e7d] truncate mt-0.5">
-                      {npc.title} · {npc.personality}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1 text-[11px] text-[#d4a853] shrink-0">
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>交涉</span>
-                  </div>
-                </button>
+                    <span className="text-[12px] text-gold-dim group-hover:text-gold-2 tracking-widest shrink-0">交涉 ›</span>
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </div>
-      </div>
+      </aside>
     </div>
   );
 };
+
+const MarketRow: React.FC<{ name: string; note: string; price: number; accent?: string; onClick: () => void }> = ({
+  name,
+  note,
+  price,
+  accent = '#e3c483',
+  onClick,
+}) => (
+  <button onClick={onClick} className="group w-full py-2.5 flex items-center gap-2 text-left cursor-pointer">
+    <span className="min-w-0">
+      <span className="block text-[13.5px] font-semibold group-hover:underline underline-offset-4" style={{ color: accent }}>
+        {name}
+      </span>
+      <span className="block text-[11px] text-dust mt-0.5">{note}</span>
+    </span>
+    <span className="flex-1 border-b border-dotted border-[#c9a45c]/25 mx-1 translate-y-1" />
+    <span className="shrink-0 text-[13px] text-gold-2 font-semibold tabular-nums">
+      {price}
+      <span className="text-[11px] text-dust ml-0.5">灵石</span>
+    </span>
+  </button>
+);

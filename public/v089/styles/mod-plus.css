@@ -1,0 +1,327 @@
+/* 《玄鉴仙族模拟器 v0.8.9 · 问道扩充》专属样式（严格契合原版宣纸玉青视觉语言） */
+
+/* 开局弹窗：自由出身选择区（紧凑不挤压十选二词条） */
+.mod-origin-box {
+  flex-shrink: 0;
+  margin: 6px 0 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(251, 247, 239, 0.85);
+  border: 1px solid var(--line);
+}
+
+.mod-origin-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.mod-origin-head b {
+  font-size: 13px;
+  color: var(--ink);
+  letter-spacing: 0.06em;
+}
+
+.mod-origin-head small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.mod-origin-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (max-width: 640px) {
+  .mod-origin-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.mod-origin-btn {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper3);
+  color: var(--ink);
+  text-align: left;
+  overflow: hidden;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mod-origin-btn:hover {
+  border-color: var(--jade2);
+  background: #fffdf8;
+}
+
+.mod-origin-btn.active {
+  border-color: var(--jade);
+  background: rgba(30, 95, 85, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(30, 95, 85, 0.38);
+}
+
+.mod-origin-btn.is-jindan {
+  border-color: rgba(169, 133, 70, 0.58);
+  background: linear-gradient(180deg, rgba(251, 244, 224, 0.96), rgba(244, 234, 206, 0.92));
+}
+
+.mod-origin-btn.is-jindan.active {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px rgba(169, 133, 70, 0.6), 0 3px 10px rgba(169, 133, 70, 0.18);
+}
+
+.mod-origin-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.mod-origin-tag {
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(169, 133, 70, 0.18);
+  color: #7d5c24;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.mod-origin-tag.tag-red {
+  background: rgba(141, 52, 48, 0.14);
+  color: var(--red);
+}
+
+.mod-origin-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+  pointer-events: none;
+}
+
+.mod-origin-desc {
+  margin-top: 7px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: rgba(231, 222, 203, 0.52);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink2);
+}
+
+/* 确保所有弹窗关闭按钮可稳定点击 */
+.modal .modal-card > .close {
+  z-index: 12;
+  min-width: 34px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mod-origin-desc strong {
+  color: var(--jade3);
+}
+
+/* 结算界面：CK3 式血脉传位面板 */
+.mod-succession-panel {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--paper3);
+  border: 1px solid rgba(30, 95, 85, 0.28);
+  box-shadow: var(--soft-shadow);
+  text-align: left;
+}
+
+.mod-succession-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.mod-succession-head h4 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--jade3);
+  letter-spacing: 0.08em;
+}
+
+.mod-succession-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mod-succession-note {
+  margin: 10px 0 12px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink2);
+}
+
+.mod-heir-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+@media (max-width: 680px) {
+  .mod-heir-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mod-heir-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.mod-heir-card:hover {
+  border-color: var(--jade);
+  transform: translateY(-1px);
+}
+
+.mod-heir-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mod-heir-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.mod-heir-kind {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(30, 95, 85, 0.12);
+  color: var(--jade3);
+}
+
+.mod-heir-kind.kind-disciple {
+  background: rgba(169, 133, 70, 0.18);
+  color: #7c5c22;
+}
+
+.mod-heir-info {
+  font-size: 12px;
+  color: var(--ink2);
+  line-height: 1.55;
+}
+
+.mod-heir-btn {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--jade);
+  background: var(--jade);
+  color: #fbf7ef;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  transition: background 0.15s ease;
+}
+
+.mod-heir-btn:hover {
+  background: var(--jade3);
+}
+
+.mod-heir-empty {
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--line);
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.65;
+}
+
+/* 顶部/名牌世系徽标与历代先祖弹窗 */
+.mod-gen-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(169, 133, 70, 0.45);
+  background: rgba(169, 133, 70, 0.14);
+  color: #73541d;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mod-gen-badge:hover {
+  background: rgba(169, 133, 70, 0.26);
+}
+
+.mod-ancestor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.mod-ancestor-row {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper3);
+}
+
+.mod-ancestor-row b {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.mod-ancestor-row .mod-anc-sub {
+  font-size: 12px;
+  color: var(--jade3);
+  margin-top: 3px;
+}
+
+.mod-ancestor-row p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink2);
+}

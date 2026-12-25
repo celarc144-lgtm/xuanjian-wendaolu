@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { BookMarked, Check, Copy, Download, Sparkles, Users } from 'lucide-react';
-import { REALM_INDEX, REALM_META, ZIFU_SHENTONG_SLOTS, formatRealm, getDaoById } from '../engine/constants';
+import { REALM_INDEX, ZIFU_SHENTONG_SLOTS, getDaoById } from '../engine/constants';
 import { GameState } from '../engine/types';
+import { DAO_CATEGORY_COLOR, Divider, RealmSeal, Seal, SectionTitle, toChineseNum } from '../ui/kit';
 
 interface LineagePanelProps {
   state: GameState;
@@ -31,148 +31,180 @@ export const LineagePanel: React.FC<LineagePanelProps> = ({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      {/* 左侧：本尊道途、原著五神通与关键宝物 */}
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 fade-up">
+      {/* 左侧：本尊道途神通与密文存录 */}
       <div className="lg:col-span-6 space-y-5">
-        <div className="ink-panel rounded-2xl p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-serif-cn text-lg font-bold text-[#f5e3b6] flex items-center gap-2">
-              <BookMarked className="w-5 h-5 text-[#d4a853]" />
-              本尊道途 · {dao.name}一脉
-            </h2>
-            <span className="text-xs text-[#9b9382]">第 {state.lineageCount} 代执掌</span>
-          </div>
+        <section className="lacquer p-6 space-y-4">
+          <SectionTitle
+            title={`${dao.name}一脉 · 道途法谱`}
+            sub={`第${toChineseNum(state.lineageCount)}代执掌 · 仙基既定，唯修全五神通方可谋金丹`}
+            seal={dao.category.slice(0, 1)}
+            right={
+              <span
+                className="text-[12px] tracking-widest"
+                style={{ color: DAO_CATEGORY_COLOR[dao.category] || '#c9a45c' }}
+              >
+                {dao.category}道统
+              </span>
+            }
+          />
 
-          <p className="text-xs text-[#aaa18e] leading-relaxed">{dao.desc}</p>
+          <p className="font-kai text-[13.5px] leading-6 text-[#c6baa0]">{dao.desc}</p>
 
-          <div className="space-y-2">
-            <div className="text-xs font-semibold text-[#d4a853]">
-              紫府五神通谱（修全五道方可借金丹棋局求金 · 当前 {player.shentongCount}/5）
+          <Divider />
+
+          {/* 五神通牌位 */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between text-[12px]">
+              <span className="text-gold tracking-widest">紫府五神通牌位</span>
+              <span className="text-dust">已炼成 {player.shentongCount} / 5</span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+            <div className="grid grid-cols-5 gap-2">
               {dao.classicSpellNames.map((spell, idx) => {
                 const unlocked = idx < player.shentongCount;
                 return (
                   <div
                     key={spell}
-                    className={`rounded-xl p-2.5 border text-center ${
+                    className={`py-3.5 px-1.5 border flex flex-col items-center justify-between gap-2 transition ${
                       unlocked
-                        ? 'bg-violet-950/60 border-violet-400/60 text-violet-100'
-                        : 'bg-[#0e131b] border-[#d4a853]/15 text-[#6d675b]'
+                        ? 'bg-[#261e2b] border-[#ad85c4]/75 shadow-[inset_0_0_16px_rgba(173,133,196,0.18)]'
+                        : 'bg-[#120f0c] border-[#c9a45c]/15 opacity-60'
                     }`}
                   >
-                    <div className="text-[10px] opacity-75">{ZIFU_SHENTONG_SLOTS[idx]}</div>
-                    <div className="font-serif-cn font-bold text-sm mt-0.5">{spell}</div>
-                    <div className="text-[10px] mt-1">{unlocked ? '已炼成' : '未参悟'}</div>
+                    <span className="text-[10px] text-dust tracking-widest">{ZIFU_SHENTONG_SLOTS[idx]}</span>
+                    <span
+                      className={`vtext font-brush text-[20px] leading-none py-1 ${
+                        unlocked ? 'text-[#e3c483]' : 'text-soot'
+                      }`}
+                    >
+                      {spell}
+                    </span>
+                    <span
+                      className={`text-[10px] tracking-widest ${
+                        unlocked ? 'text-[#ad85c4]' : 'text-soot'
+                      }`}
+                    >
+                      {unlocked ? '已成' : '未参'}
+                    </span>
                   </div>
                 );
               })}
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 pt-2 text-xs">
-            <div className="rounded-xl bg-[#0e131b] p-3 border border-[#d4a853]/15">
-              <div className="text-[#877f70]">正法 / 杂气</div>
-              <div className={`font-bold mt-1 ${player.qiPurity === 'zaqi' ? 'text-rose-400' : 'text-emerald-300'}`}>
-                {player.qiPurity === 'zaqi' ? '杂气（无望筑基）' : player.qiPurity === 'zhengfa' ? '正统仙法' : '胎息启灵'}
-              </div>
-            </div>
-            <div className="rounded-xl bg-[#0e131b] p-3 border border-[#d4a853]/15">
-              <div className="text-[#877f70]">筑基灵物</div>
-              <div className={`font-bold mt-1 ${player.hasZhujiItem ? 'text-sky-300' : 'text-[#7b7466]'}`}>
-                {player.hasZhujiItem ? '已握在手' : '未获取'}
-              </div>
-            </div>
-            <div className="rounded-xl bg-[#0e131b] p-3 border border-[#d4a853]/15">
-              <div className="text-[#877f70]">紫府求法</div>
-              <div className={`font-bold mt-1 ${player.hasZifuMethod ? 'text-violet-300' : 'text-[#7b7466]'}`}>
-                {player.hasZifuMethod ? '已得真传' : '未获取'}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 存档分享与转世重开 */}
-        <div className="ink-panel rounded-2xl p-5 space-y-3">
-          <div className="text-sm font-serif-cn font-bold text-[#edd9ac] flex items-center gap-2">
-            <Download className="w-4 h-4 text-[#d4a853]" />
-            存档码分享 / 重开新人生
-          </div>
-          <p className="text-xs text-[#938b7c]">
-            游戏每一步均自动保存在浏览器本地。你可以随时复制 Base64 存档码发给朋友或换设备导入，也可直接重开体验其他出身（例如金丹后裔）。
-          </p>
-          <div className="flex flex-wrap gap-2.5">
-            <button
-              onClick={handleCopy}
-              className="px-4 py-2 rounded-xl bg-[#1a2230] hover:bg-[#232e42] border border-[#d4a853]/35 text-[#f2dfaf] text-xs font-medium flex items-center gap-1.5 cursor-pointer"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? '存档码已复制到剪贴板！' : '复制当前存档码'}
-            </button>
-            <button
-              onClick={onRestartNewGame}
-              className="px-4 py-2 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/40 text-rose-200 text-xs font-medium cursor-pointer"
-            >
-              放弃此世 · 转世重选出身
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 右侧：CK3 式血脉与衣钵传人谱系 */}
-      <div className="lg:col-span-6 ink-panel rounded-2xl p-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-serif-cn text-lg font-bold text-[#f5e3b6] flex items-center gap-2">
-            <Users className="w-5 h-5 text-[#d4a853]" />
-            血脉与亲传衣钵（身后可传位人选）
-          </h2>
-          <span className="text-xs text-[#9c9484]">名号：{state.dynastyName}</span>
-        </div>
-
-        <div className="rounded-xl bg-[#0f141c] border border-[#d4a853]/20 p-3.5 text-xs text-[#aba28f] flex items-start gap-2">
-          <Sparkles className="w-4 h-4 text-[#d4a853] shrink-0 mt-0.5" />
-          <span>
-            在【江湖博弈】中与同阶/下阶修士结为道侣延绵子嗣，或收低阶修士为亲传弟子，皆会纳入下方谱系。
-            待你寿尽坐化或意外陨落时，即可择一活着的后辈<strong className="text-[#f3dfa9]">传位续演</strong>！
-            （但注意：后辈越多，你的家业软肋越重，越要防备没杀绝的亡命死敌！）
-          </span>
-        </div>
-
-        {bloodlineMembers.length === 0 ? (
-          <div className="py-12 text-center text-xs text-[#807869] border border-dashed border-[#d4a853]/20 rounded-xl">
-            当前尚无血脉子嗣或亲传弟子。若此时身陨，只能结算碑铭转世重开。
-          </div>
-        ) : (
-          <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
-            {bloodlineMembers.map((m) => (
-              <div
-                key={m.id}
-                className={`p-3.5 rounded-xl border ${
-                  m.alive
-                    ? 'bg-[#141b26] border-[#d4a853]/25'
-                    : 'bg-[#101318] border-zinc-700/40 opacity-65'
+          {/* 破境三要物 */}
+          <dl className="grid grid-cols-3 gap-2.5 pt-2 text-[12px]">
+            <div className="lacquer-flat p-3">
+              <dt className="text-[11px] text-dust tracking-widest">法门清浊</dt>
+              <dd
+                className={`font-semibold mt-1 ${
+                  player.qiPurity === 'zaqi' ? 'text-cinnabar-2' : 'text-[#7fae8a]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-serif-cn font-bold text-base text-[#f5e6c2]">{m.name}</span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded border ${REALM_META[m.realm].badgeClass}`}>
-                      {formatRealm(m.realm, m.subStage, m.qiPurity)}
-                    </span>
-                    <span className="text-[11px] text-[#9b9382]">第 {m.generation} 代</span>
-                  </div>
-                  <span className={`text-xs ${m.alive ? 'text-emerald-300' : 'text-rose-400'}`}>
-                    {m.alive ? `在世（${m.age}/${m.maxAge}岁）` : `已故（${m.deathReason || '陨落'}）`}
-                  </span>
-                </div>
-                <div className="text-xs text-[#9c9484] mt-1">
-                  灵窍资质：{m.spiritAptitude} · 道途：{getDaoById(m.daoId).name} · 性格：{m.personality}
-                </div>
-              </div>
-            ))}
+                {player.qiPurity === 'zaqi' ? '杂气（无望筑基）' : player.qiPurity === 'zhengfa' ? '正统仙法' : '胎息启灵'}
+              </dd>
+            </div>
+            <div className="lacquer-flat p-3">
+              <dt className="text-[11px] text-dust tracking-widest">筑基灵物</dt>
+              <dd className={`font-semibold mt-1 ${player.hasZhujiItem ? 'text-[#6aa1b4]' : 'text-soot'}`}>
+                {player.hasZhujiItem ? '已握于掌中' : '尚未得手'}
+              </dd>
+            </div>
+            <div className="lacquer-flat p-3">
+              <dt className="text-[11px] text-dust tracking-widest">紫府求法</dt>
+              <dd className={`font-semibold mt-1 ${player.hasZifuMethod ? 'text-[#ad85c4]' : 'text-soot'}`}>
+                {player.hasZifuMethod ? '已受真传' : '尚未得手'}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        {/* 存录密文与转世 */}
+        <section className="lacquer p-6 space-y-3.5">
+          <div className="flex items-center gap-2.5">
+            <Seal text="卷" size={24} outline />
+            <h3 className="font-brush text-[22px] text-gold-2 tracking-wider">卷宗存录与转世</h3>
           </div>
-        )}
+          <p className="font-kai text-[13px] text-ash leading-6">
+            此世履历随步自动刻录于本机。亦可抄录 Base64 密文存档码与同道共赏，或随时舍弃此身重择门庭（如直选金丹后裔）。
+          </p>
+          <div className="flex flex-wrap gap-3 pt-1">
+            <button onClick={handleCopy} className="btn btn-gold px-4 py-2 text-[13px]">
+              {copied ? '密文已抄入剪贴板' : '抄录存档密文'}
+            </button>
+            <button onClick={onRestartNewGame} className="btn btn-ink px-4 py-2 text-[13px] text-[#e8a898]">
+              舍身重开 · 另择门庭
+            </button>
+          </div>
+        </section>
       </div>
+
+      {/* 右侧：宣纸宗谱（血脉与衣钵传人） */}
+      <section className="lg:col-span-6 brocade p-3">
+        <div className="paper paper-edge p-5 md:p-6 h-full flex flex-col gap-4">
+          <div className="flex items-end justify-between gap-2 border-b border-[#5a4530]/30 pb-3">
+            <div className="flex items-center gap-3">
+              <Seal text="宗谱" size={30} />
+              <div>
+                <h2 className="font-brush text-[26px] leading-none text-sepia tracking-[0.14em]">
+                  {state.dynastyName} · 衣钵谱系
+                </h2>
+                <p className="font-kai text-[12.5px] text-sepia-2 mt-1">
+                  身死道消后，可择在世子嗣或亲传弟子传位，续演同一越国百年棋局
+                </p>
+              </div>
+            </div>
+            <span className="font-kai text-[12px] text-sepia-2 shrink-0">
+              在世 {bloodlineMembers.filter((m) => m.alive).length} 人
+            </span>
+          </div>
+
+          <p className="font-kai text-[13px] text-sepia-2 leading-6 border-l-2 border-[#7d2419]/60 pl-3">
+            于「江湖博弈」中结道侣诞育灵窍子嗣，或收低阶修士为亲传弟子，皆录入此谱。唯须切记：枝叶愈茂，软肋愈重，莫轻易把未杀绝的同阶逼成亡命死敌。
+          </p>
+
+          {bloodlineMembers.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center py-14 border border-dashed border-[#5a4530]/35 font-kai text-[14px] text-sepia-2">
+              <span>谱上尚无血脉子嗣或亲传衣钵</span>
+              <span className="text-[12px] mt-1 opacity-80">若此时身陨，唯余一抔黄土与青石碑铭</span>
+            </div>
+          ) : (
+            <ul className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+              {bloodlineMembers.map((m) => (
+                <li
+                  key={m.id}
+                  className={`p-3.5 border ${
+                    m.alive
+                      ? 'bg-[#f4ebd4]/85 border-[#5a4530]/40'
+                      : 'bg-[#d8c7a3]/60 border-[#5a4530]/25 opacity-70'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <Seal
+                        text={`第${toChineseNum(m.generation)}`}
+                        size={22}
+                        outline={!m.alive}
+                        color={m.alive ? '#7d2419' : '#5a4530'}
+                      />
+                      <span className="font-brush text-[22px] text-sepia leading-none">{m.name}</span>
+                      <span className="text-[11px] px-1.5 py-[1px] border border-[#5a4530]/45 bg-[#ebe0c5] text-sepia">
+                        <RealmSeal realm={m.realm} subStage={m.subStage} qiPurity={m.qiPurity} size="xs" />
+                      </span>
+                    </div>
+                    <span className={`font-kai text-[12px] font-semibold ${m.alive ? 'text-[#2e5a44]' : 'text-[#7d2419]'}`}>
+                      {m.alive ? `在世 · ${m.age}/${m.maxAge}岁` : `已故 · ${m.deathReason || '陨落'}`}
+                    </span>
+                  </div>
+                  <div className="font-kai text-[12.5px] text-sepia-2 mt-1.5">
+                    灵窍资质 {m.spiritAptitude} · {getDaoById(m.daoId).name}脉 · 性情【{m.personality}】
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
     </div>
   );
 };

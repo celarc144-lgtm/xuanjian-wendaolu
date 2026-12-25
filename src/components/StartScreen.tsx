@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { BookOpen, Compass, Crown, Dice5, Flame, Lock, Sparkles, Upload } from 'lucide-react';
-import { DAO_PATHS, formatRealm, randomName } from '../engine/constants';
+import { DAO_PATHS, randomName } from '../engine/constants';
 import { ORIGIN_PRESETS } from '../engine/origins';
+import { DAO_CATEGORY_COLOR, Divider, RealmSeal, Seal } from '../ui/kit';
 
 interface StartScreenProps {
+  onCourt: () => void;
   hasSavedGame: boolean;
   onStartNew: (opts: {
     playerName: string;
@@ -15,7 +16,16 @@ interface StartScreenProps {
   onImportSaveCode: (code: string) => void;
 }
 
+const DIFF_INK: Record<string, { color: string; seal: string }> = {
+  极难: { color: '#d4553a', seal: '绝' },
+  硬核: { color: '#c9884a', seal: '艰' },
+  适中: { color: '#6aa1b4', seal: '常' },
+  优渥: { color: '#ad85c4', seal: '贵' },
+  人上人: { color: '#e3c483', seal: '尊' },
+};
+
 export const StartScreen: React.FC<StartScreenProps> = ({
+  onCourt,
   hasSavedGame,
   onStartNew,
   onContinueSave,
@@ -32,91 +42,97 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   const selectedDao = DAO_PATHS.find((d) => d.id === daoId) || DAO_PATHS[0];
 
   const handleRollName = () => {
-    const surname = originId === 'origin_lijing' ? '李' : originId === 'origin_jindan_scion' ? '袁' : originId === 'origin_sect_noble' ? '萧' : undefined;
+    const surname =
+      originId === 'origin_lijing'
+        ? '李'
+        : originId === 'origin_jindan_scion'
+          ? '袁'
+          : originId === 'origin_sect_noble'
+            ? '萧'
+            : undefined;
     const res = randomName(surname, playerGender);
     setPlayerName(res.name);
   };
 
-  const difficultyColor = (d: string) => {
-    if (d === '极难') return 'bg-rose-950/90 text-rose-300 border-rose-500/40';
-    if (d === '硬核') return 'bg-orange-950/90 text-orange-300 border-orange-500/40';
-    if (d === '适中') return 'bg-sky-950/90 text-sky-300 border-sky-500/40';
-    if (d === '优渥') return 'bg-violet-950/90 text-violet-300 border-violet-500/40';
-    return 'bg-amber-950/90 text-amber-300 border-amber-400/60';
-  };
-
   return (
-    <div className="min-h-screen px-4 py-8 md:px-10 flex flex-col items-center justify-center">
+    <div className="min-h-screen px-4 py-8 md:px-10 md:py-10 flex flex-col items-center justify-center fade-up">
       <div className="max-w-6xl w-full space-y-6">
-        {/* 标题横幅 */}
-        <div className="ink-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
-          <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-[#d4a853]/10 blur-3xl pointer-events-none" />
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-2 text-xs tracking-[0.25em] text-[#d4a853] uppercase mb-2">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>越国南五郡 · 紫府金丹道 · CK3式暗黑修仙博弈</span>
+        {/* 卷首题跋 */}
+        <header className="lacquer px-6 py-7 md:px-10 md:py-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="flex items-start gap-5">
+              <div className="hidden sm:flex flex-col items-center gap-2 pt-1">
+                <Seal text="玄鉴" size={42} />
+                <span className="vtext font-kai text-[11px] text-gold-dim tracking-[0.25em]">越历三百十二年</span>
               </div>
-              <h1 className="font-serif-cn text-3xl md:text-5xl font-black tracking-wider text-[#f4e6c3]">
-                玄鉴仙族 <span className="text-[#d4a853]">·</span> 问道录
-              </h1>
-              <p className="mt-3 text-sm md:text-base text-[#b6ad99] max-w-3xl leading-relaxed">
-                筑基以下泥潭互咬，紫府往上讲体面、重站队，金丹真君俯瞰紫府如人视犬。
-                既可白手起家挣扎于大黎山眉尺河，亦可直投江南金丹门阀生来为人上人——身陨后若有血脉传人，更可传位续演百年棋局。
-              </p>
+              <div>
+                <div className="text-[11px] tracking-[0.35em] text-gold-dim mb-2">
+                  越国南五郡 · 紫府金丹道 · 世家与落子博弈
+                </div>
+                <h1 className="font-brush text-4xl md:text-6xl text-gold-2 tracking-[0.14em] leading-none">
+                  玄鉴仙族 <span className="text-cinnabar-2 text-3xl md:text-5xl">·</span> 问道录
+                </h1>
+                <p className="font-kai mt-3.5 text-[14.5px] leading-7 text-[#c6baa0] max-w-3xl">
+                  筑基以下泥潭互咬，紫府往上讲体面、重站队，金丹真君俯瞰紫府如人视犬。
+                  既可白手起家挣扎于大黎山眉尺河，亦可直投江南金丹门阀生来为人上人——身陨后若有血脉传人，更可传位续演百年棋局。
+                </p>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2.5 shrink-0">
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               {hasSavedGame && (
-                <button
-                  onClick={onContinueSave}
-                  className="px-4 py-2.5 rounded-xl bg-emerald-900/70 hover:bg-emerald-800/80 border border-emerald-500/40 text-emerald-100 text-sm font-medium transition cursor-pointer"
-                >
-                  续接上次存档
+                <button onClick={onContinueSave} className="btn btn-gold px-5 py-2.5 text-[14px]">
+                  续接旧档
                 </button>
               )}
-              <button
-                onClick={() => setShowImport(!showImport)}
-                className="px-4 py-2.5 rounded-xl bg-[#1c2330] hover:bg-[#242e3f] border border-[#d4a853]/30 text-[#e4d5b3] text-sm flex items-center gap-1.5 transition cursor-pointer"
-              >
-                <Upload className="w-4 h-4" />
-                导入存档码
+              <button onClick={() => setShowImport(!showImport)} className="btn btn-ink px-4 py-2.5 text-[13px]">
+                录读密文存档
               </button>
             </div>
           </div>
 
           {showImport && (
-            <div className="mt-4 pt-4 border-t border-[#d4a853]/20 flex flex-col sm:flex-row gap-2">
+            <div className="mt-5 pt-4 border-t border-[#c9a45c]/20 flex flex-col sm:flex-row gap-3">
               <input
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
-                placeholder="粘贴此前导出的 Base64 存档码..."
-                className="flex-1 bg-[#0b0e13] border border-[#d4a853]/30 rounded-lg px-3 py-2 text-sm text-[#e8e1d1] focus:outline-none focus:border-[#d4a853]"
+                placeholder="粘贴此前抄录的 Base64 密文存档码……"
+                className="ink-input flex-1 px-3 py-2 text-[13px]"
               />
               <button
                 onClick={() => importText.trim() && onImportSaveCode(importText.trim())}
-                className="px-4 py-2 rounded-lg bg-[#d4a853] hover:bg-[#e5ba62] text-[#11151d] font-semibold text-sm cursor-pointer"
+                className="btn btn-cinnabar px-5 py-2 text-[13px]"
               >
-                读取存档
+                启封读档
               </button>
             </div>
           )}
-        </div>
+        </header>
 
-        {/* 主设定网格：左侧选出身，右侧选姓名/道途/确认开局 */}
+        <button onClick={onCourt} className="lacquer w-full text-left px-6 py-5 flex flex-wrap justify-between gap-3 items-center cursor-pointer hover:border-gold">
+          <span><span className="font-brush text-gold-2 text-3xl tracking-widest">湖上争位</span>
+          <span className="block text-sm mt-1 text-[#cebc9f]">紫府五通争一席太阴，或从金丹起步，亲定三家前程。独立试局。</span></span>
+          <span className="btn btn-cinnabar px-5 py-2">入局　→</span>
+        </button>
+        {/* 主设定：左选出身名帖，右定名讳道途 */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* 五大自由出身 */}
-          <div className="lg:col-span-7 ink-panel rounded-2xl p-5 md:p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="font-serif-cn text-xl font-bold text-[#f2dfaf] flex items-center gap-2">
-                <Crown className="w-5 h-5 text-[#d4a853]" />
-                一、择定出身（跨越阶层的截然体验）
-              </h2>
-              <span className="text-xs text-[#9c9484]">可从泥潭散修，直选金丹后裔</span>
+          {/* 五等出身 */}
+          <section className="lg:col-span-7 lacquer p-6 space-y-4">
+            <div className="flex items-end justify-between border-b border-[#c9a45c]/20 pb-3">
+              <div className="flex items-center gap-3">
+                <Seal text="壹" size={28} />
+                <div>
+                  <h2 className="font-brush text-[26px] leading-none text-gold-2 tracking-[0.12em]">择定出身</h2>
+                  <p className="font-kai text-[12px] text-dust mt-1">同是一方越国，泥腿子与真君嫡孙所见天壤之别</p>
+                </div>
+              </div>
+              <span className="font-kai text-[12px] text-gold-dim">五等门庭</span>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {ORIGIN_PRESETS.map((o) => {
                 const active = o.id === originId;
+                const diff = DIFF_INK[o.difficulty] || DIFF_INK['适中'];
                 return (
                   <button
                     key={o.id}
@@ -134,78 +150,86 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                         if (!playerName.startsWith('萧')) setPlayerName('萧景明');
                       }
                     }}
-                    className={`w-full text-left rounded-xl p-4 border transition cursor-pointer ${
+                    className={`w-full text-left px-4 py-3.5 border transition cursor-pointer relative ${
                       active
-                        ? 'bg-[#232b3a] border-[#d4a853] shadow-[0_0_20px_rgba(212,168,83,0.16)]'
-                        : 'bg-[#131821]/80 border-[#d4a853]/15 hover:border-[#d4a853]/40'
+                        ? 'bg-[#241e16] border-[#e3c483]/80 shadow-[inset_3px_0_0_#b33a2a]'
+                        : 'bg-[#13100c]/80 border-[#c9a45c]/16 hover:border-[#c9a45c]/45 hover:bg-[#1a1510]'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="font-serif-cn text-base md:text-lg font-bold text-[#f6e7c4]">
-                        {o.name}
+                      <div className="flex items-center gap-2.5">
+                        <Seal text={diff.seal} size={22} outline={!active} color={active ? undefined : diff.color} />
+                        <span className="font-brush text-[21px] tracking-wider text-gold-2">{o.name}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs px-2 py-0.5 rounded bg-[#0c1017] border border-[#d4a853]/25 text-[#c8bda6]">
-                          {formatRealm(o.startRealm, o.startSubStage, o.qiPurity)}
-                        </span>
-                        <span className={`text-xs px-2 py-0.5 rounded border ${difficultyColor(o.difficulty)}`}>
+                        <RealmSeal realm={o.startRealm} subStage={o.startSubStage} qiPurity={o.qiPurity} size="xs" />
+                        <span
+                          className="text-[11px] px-1.5 py-[1px] border tracking-widest"
+                          style={{ color: diff.color, borderColor: `${diff.color}66` }}
+                        >
                           {o.difficulty}
                         </span>
                       </div>
                     </div>
-                    <div className="text-xs text-[#d4a853]/90 mt-1">{o.tagline}</div>
-                    <p className="text-xs text-[#a9a08d] mt-2 leading-relaxed">{o.desc}</p>
-                    <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-[#8d8676]">
-                      <span>灵石：{o.spiritStones}</span>
-                      <span>资质：{o.aptitude}</span>
-                      <span>家业软肋：{o.familySoftSpot === 0 ? '无（光脚威慑高）' : o.familySoftSpot}</span>
+
+                    <div className="text-[12px] text-gold mt-1.5 tracking-wider">{o.tagline}</div>
+                    <p className="font-kai text-[13px] text-[#b4a891] mt-1.5 leading-6">{o.desc}</p>
+                    <div className="mt-2 pt-2 border-t border-[#c9a45c]/10 flex flex-wrap gap-5 text-[11.5px] text-dust">
+                      <span>灵石 {o.spiritStones}</span>
+                      <span>灵窍资质 {o.aptitude}</span>
+                      <span>
+                        家业软肋：{o.familySoftSpot === 0 ? '无（光脚威慑高）' : `${o.familySoftSpot}`}
+                      </span>
                     </div>
                   </button>
                 );
               })}
             </div>
-          </div>
+          </section>
 
-          {/* 右侧：姓名、道途考据、DLC预留与启程 */}
-          <div className="lg:col-span-5 flex flex-col gap-5">
-            <div className="ink-panel rounded-2xl p-5 md:p-6 space-y-4">
-              <h2 className="font-serif-cn text-xl font-bold text-[#f2dfaf] flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-[#d4a853]" />
-                二、名讳与所修道途
-              </h2>
+          {/* 右侧：名讳、道途谱、金手指预留与朱印启程 */}
+          <section className="lg:col-span-5 flex flex-col gap-5">
+            <div className="lacquer p-6 space-y-5">
+              <div className="flex items-center gap-3 border-b border-[#c9a45c]/20 pb-3">
+                <Seal text="贰" size={28} />
+                <div>
+                  <h2 className="font-brush text-[26px] leading-none text-gold-2 tracking-[0.12em]">名讳与道途</h2>
+                  <p className="font-kai text-[12px] text-dust mt-1">胎息采气既定，便系日后仙基与紫府五神通</p>
+                </div>
+              </div>
 
-              <div className="grid grid-cols-12 gap-2.5">
+              <div className="grid grid-cols-12 gap-3 items-end">
                 <div className="col-span-8">
-                  <label className="text-xs text-[#9e9686] block mb-1">修士姓名</label>
-                  <div className="flex gap-1.5">
+                  <label className="block text-[11px] tracking-[0.25em] text-dust mb-1.5">道号 / 姓名</label>
+                  <div className="flex items-center gap-2">
                     <input
                       value={playerName}
                       onChange={(e) => setPlayerName(e.target.value)}
                       maxLength={8}
-                      className="w-full bg-[#0c1017] border border-[#d4a853]/30 rounded-lg px-3 py-2 text-sm text-[#f4e8cd] focus:outline-none focus:border-[#d4a853]"
+                      className="ink-input w-full px-2.5 py-2 text-[16px] tracking-widest"
                     />
                     <button
                       type="button"
                       onClick={handleRollName}
-                      title="随机古风姓名"
-                      className="px-2.5 rounded-lg bg-[#1d2432] hover:bg-[#283246] border border-[#d4a853]/30 text-[#d4a853] cursor-pointer"
+                      className="btn btn-ink px-3 py-2 text-[12px] shrink-0"
+                      title="随机古风名讳"
                     >
-                      <Dice5 className="w-4 h-4" />
+                      卜名
                     </button>
                   </div>
                 </div>
                 <div className="col-span-4">
-                  <label className="text-xs text-[#9e9686] block mb-1">性别</label>
+                  <label className="block text-[11px] tracking-[0.25em] text-dust mb-1.5">乾坤</label>
                   <div className="grid grid-cols-2 gap-1.5">
                     {(['男', '女'] as const).map((g) => (
                       <button
                         key={g}
                         type="button"
                         onClick={() => setPlayerGender(g)}
-                        className={`py-2 rounded-lg text-sm border cursor-pointer transition ${
+                        className={`py-2 text-[13px] border transition cursor-pointer ${
                           playerGender === g
-                            ? 'bg-[#d4a853]/20 border-[#d4a853] text-[#f5dfab]'
-                            : 'bg-[#0c1017] border-[#d4a853]/20 text-[#9c9484]'
+                            ? 'bg-cinnabar/25 border-cinnabar text-bone'
+                            : 'bg-[#120f0c] border-[#c9a45c]/20 text-dust hover:text-bone'
                         }`}
                       >
                         {g}
@@ -216,67 +240,70 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               </div>
 
               <div>
-                <label className="text-xs text-[#9e9686] block mb-2">
-                  主修道途（决定仙基与未来紫府五神通）
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {DAO_PATHS.filter((d) => d.id !== 'shimodao').map((d) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      onClick={() => setDaoId(d.id)}
-                      className={`px-2.5 py-2 rounded-lg text-xs border text-left transition cursor-pointer ${
-                        daoId === d.id
-                          ? 'bg-[#252e3f] border-[#d4a853] text-[#f7e5bc]'
-                          : 'bg-[#0f141c] border-[#d4a853]/15 text-[#aba28f] hover:border-[#d4a853]/40'
-                      }`}
-                    >
-                      <div className="font-semibold">{d.name}</div>
-                      <div className="text-[10px] text-[#837b6c]">{d.category}</div>
-                    </button>
-                  ))}
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[11px] tracking-[0.25em] text-dust">主修道途（阴阳五行）</span>
+                  <span
+                    className="text-[11px] tracking-widest"
+                    style={{ color: DAO_CATEGORY_COLOR[selectedDao.category] || '#c9a45c' }}
+                  >
+                    {selectedDao.category} · {selectedDao.name}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {DAO_PATHS.filter((d) => d.id !== 'shimodao').map((d) => {
+                    const active = d.id === daoId;
+                    const catColor = DAO_CATEGORY_COLOR[d.category] || '#c9a45c';
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setDaoId(d.id)}
+                        className={`px-2.5 py-2 border text-left transition cursor-pointer ${
+                          active
+                            ? 'bg-[#251f17] border-[#e3c483] text-gold-2'
+                            : 'bg-[#120f0c] border-[#c9a45c]/15 text-ash hover:border-[#c9a45c]/45'
+                        }`}
+                      >
+                        <div className="text-[13px] font-semibold leading-tight">{d.name}</div>
+                        <div className="text-[10px] mt-0.5" style={{ color: catColor }}>
+                          {d.category}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="rounded-xl bg-[#0e131b] border border-[#d4a853]/20 p-3.5 space-y-2">
-                <div className="text-xs font-semibold text-[#e6c77c]">
-                  【{selectedDao.name}一脉】原著正统紫府神通谱：
+              {/* 宣纸神通谱签 */}
+              <div className="paper paper-edge p-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-brush text-[19px] text-sepia tracking-wider">
+                    {selectedDao.name}一脉 · 紫府五神通谱
+                  </span>
+                  <Seal text={selectedDao.category.slice(0, 1)} size={20} outline />
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedDao.classicSpellNames.map((sp) => (
                     <span
                       key={sp}
-                      className="text-[11px] px-2 py-0.5 rounded bg-[#1b2230] border border-[#d4a853]/25 text-[#dfd2b5]"
+                      className="text-[12px] px-2 py-0.5 border border-[#5a4530]/45 bg-[#f7efd9]/70 text-sepia font-semibold tracking-wider"
                     >
                       {sp}
                     </span>
                   ))}
                 </div>
-                <p className="text-xs text-[#9c9484] leading-relaxed">{selectedDao.desc}</p>
+                <p className="font-kai text-[13px] text-sepia-2 leading-6 pt-1">{selectedDao.desc}</p>
               </div>
             </div>
 
-            {/* 预留 DLC / 金手指插槽说明 */}
-            <div className="ink-panel rounded-2xl p-4 border-dashed border-[#d4a853]/25">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#c6bba5]">
-                  <Lock className="w-4 h-4 text-[#d4a853]/70" />
-                  <span>外挂 / 金手指扩展槽（DLC 预留）</span>
-                </div>
-                <span className="text-[11px] px-2 py-0.5 rounded bg-[#1b212d] text-[#9c9484]">
-                  当前：主体纯净版
-                </span>
-              </div>
-              <p className="text-[11px] text-[#827b6c] mt-1.5 leading-relaxed">
-                已按你的规划先做原汁原味的主体沙盒（残破青鉴 / 趋吉避凶等金手指后续可作为独立 DLC 模块直接挂载）。
-              </p>
-            </div>
-
-            {/* 语录与开局按钮 */}
-            <div className="ink-panel rounded-2xl p-5 space-y-4">
-              <p className="font-serif-cn text-sm italic text-[#d9c598] border-l-2 border-[#d4a853] pl-3">
+            {/* 语录与启程朱印 */}
+            <div className="lacquer p-5 space-y-4">
+              <p className="font-kai text-[14.5px] leading-7 text-gold-2 border-l-2 border-cinnabar pl-3.5">
                 {selectedOrigin.flavorQuote}
               </p>
+
+              <Divider />
+
               <button
                 type="button"
                 onClick={() =>
@@ -287,17 +314,17 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                     daoId,
                   })
                 }
-                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#b98a35] via-[#d4a853] to-[#b98a35] hover:brightness-110 text-[#12161f] font-serif-cn font-bold text-lg tracking-widest flex items-center justify-center gap-2 shadow-[0_6px_24px_rgba(212,168,83,0.3)] transition cursor-pointer"
+                className="btn btn-cinnabar breath w-full py-3.5 text-[18px] font-brush tracking-[0.25em]"
               >
-                <Compass className="w-5 h-5" />
-                踏入越国仙途
+                落子入局 · 踏入越国
               </button>
-              <div className="flex items-center justify-center gap-2 text-[11px] text-[#8b8373]">
-                <Flame className="w-3.5 h-3.5 text-rose-400/80" />
-                <span>自动本地存档 · 随时支持传位或转世重开</span>
+
+              <div className="flex items-center justify-between text-[11px] text-dust pt-1">
+                <span>外挂 / 金手指扩展位：主体纯净（DLC 预留）</span>
+                <span>自动存录本地</span>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       </div>
     </div>

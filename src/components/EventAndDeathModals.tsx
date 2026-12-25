@@ -1,58 +1,84 @@
 import React from 'react';
-import { AlertOctagon, Crown, RotateCcw, ScrollText, Users } from 'lucide-react';
-import { REALM_META, formatRealm } from '../engine/constants';
+import { formatRealm } from '../engine/constants';
 import { GameState } from '../engine/types';
+import { Divider, RealmSeal, Seal, toChineseNum } from '../ui/kit';
 
 interface EventModalProps {
   state: GameState;
   onChoose: (choiceId: string) => void;
 }
 
+const RISK_INK: Record<string, { color: string; seal: string }> = {
+  狠辣: { color: '#9a2e20', seal: '狠' },
+  豪赌: { color: '#9a2e20', seal: '赌' },
+  体面: { color: '#3b6a7a', seal: '礼' },
+  谨守规矩: { color: '#3b6b54', seal: '守' },
+  借势: { color: '#9c6b27', seal: '势' },
+  屈辱求生: { color: '#5a4530', seal: '忍' },
+};
+
 export const EventModal: React.FC<EventModalProps> = ({ state, onChoose }) => {
   const evt = state.activeEvent;
   if (!evt) return null;
 
-  const tagStyle = (tag?: string) => {
-    if (tag === '狠辣' || tag === '豪赌') return 'bg-rose-950/90 text-rose-300 border-rose-500/50';
-    if (tag === '体面' || tag === '谨守规矩') return 'bg-sky-950/90 text-sky-300 border-sky-500/50';
-    if (tag === '借势') return 'bg-amber-950/90 text-amber-300 border-amber-500/50';
-    return 'bg-zinc-900 text-zinc-300 border-zinc-600/50';
-  };
-
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="max-w-2xl w-full ink-panel rounded-2xl p-6 space-y-5 border-[#d4a853]/45 shadow-[0_20px_60px_rgba(0,0,0,0.85)]">
-        <div className="space-y-1 border-b border-[#d4a853]/20 pb-3.5">
-          <div className="flex items-center gap-2 text-xs text-[#d4a853] tracking-widest">
-            <ScrollText className="w-4 h-4" />
-            <span>{evt.subtitle}</span>
+    <div className="fixed inset-0 z-50 bg-[#080605]/82 backdrop-blur-[3px] flex items-center justify-center p-4">
+      <div className="max-w-2xl w-full brocade p-2.5 unroll">
+        <div className="paper paper-edge p-6 md:p-8 space-y-5">
+          {/* 折页抬头 */}
+          <div className="flex items-start justify-between gap-4 border-b border-[#5a4530]/35 pb-4">
+            <div>
+              <div className="font-kai text-[12px] tracking-[0.25em] text-[#7d2419]">{evt.subtitle}</div>
+              <h3 className="font-brush text-[30px] leading-tight text-sepia tracking-wider mt-1">{evt.title}</h3>
+            </div>
+            <Seal
+              text={evt.kind === 'retaliation' ? '血仇' : evt.kind === 'patron_order' ? '法旨' : '变故'}
+              size={38}
+            />
           </div>
-          <h3 className="font-serif-cn text-2xl font-bold text-[#f7e7c2]">{evt.title}</h3>
-        </div>
 
-        <p className="text-sm text-[#d6ccb7] leading-relaxed bg-[#0d1118] p-4 rounded-xl border border-[#d4a853]/15">
-          {evt.description}
-        </p>
+          {/* 正文 */}
+          <p className="font-kai text-[15.5px] leading-8 text-sepia indent-[2em] bg-[#f6eedb]/70 border border-[#5a4530]/25 p-4">
+            {evt.description}
+          </p>
 
-        <div className="space-y-2.5">
-          {evt.choices.map((ch) => (
-            <button
-              key={ch.id}
-              disabled={ch.disabled}
-              onClick={() => onChoose(ch.id)}
-              className="w-full text-left p-4 rounded-xl bg-[#161e2b] hover:bg-[#1f2a3c] border border-[#d4a853]/25 hover:border-[#d4a853]/70 transition cursor-pointer"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-sm text-[#f5e6c3]">{ch.label}</span>
-                {ch.riskTag && (
-                  <span className={`text-[10px] px-2 py-0.5 rounded border shrink-0 ${tagStyle(ch.riskTag)}`}>
-                    {ch.riskTag}
-                  </span>
-                )}
-              </div>
-              <div className="text-xs text-[#9b9382] mt-1">{ch.hint}</div>
-            </button>
-          ))}
+          <Divider tone="sepia" />
+
+          {/* 抉择 */}
+          <div className="space-y-2.5">
+            {evt.choices.map((ch) => {
+              const tag = ch.riskTag ? RISK_INK[ch.riskTag] : null;
+              return (
+                <button
+                  key={ch.id}
+                  disabled={ch.disabled}
+                  onClick={() => onChoose(ch.id)}
+                  className="btn-paper w-full text-left p-3.5 transition cursor-pointer flex items-start gap-3"
+                >
+                  <Seal
+                    text={tag?.seal || '决'}
+                    size={26}
+                    color={tag?.color || '#5a4530'}
+                    className="mt-0.5"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[14.5px] text-sepia">{ch.label}</span>
+                      {ch.riskTag && (
+                        <span
+                          className="text-[11px] px-1.5 py-[1px] border shrink-0 tracking-widest"
+                          style={{ color: tag?.color, borderColor: `${tag?.color}77` }}
+                        >
+                          {ch.riskTag}
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-kai text-[12.5px] text-sepia-2 mt-1">{ch.hint}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
@@ -69,71 +95,71 @@ export const DeathModal: React.FC<DeathModalProps> = ({ state, onInherit, onRest
   const over = state.gameOver;
   if (!over) return null;
 
-  const heirs = over.heirIds
-    .map((id) => state.characters[id])
-    .filter((c) => Boolean(c && c.alive));
+  const heirs = over.heirIds.map((id) => state.characters[id]).filter((c) => Boolean(c && c.alive));
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="max-w-2xl w-full ink-panel rounded-2xl p-6 md:p-8 space-y-5 border-rose-500/40">
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-xs text-rose-400 tracking-[0.2em]">
-            <AlertOctagon className="w-4 h-4" />
-            <span>大限已至 · 身死道消</span>
+    <div className="fixed inset-0 z-50 bg-[#070605]/90 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="max-w-2xl w-full stele p-6 md:p-8 space-y-6 fade-up">
+        {/* 青石碑首 */}
+        <div className="text-center space-y-2.5">
+          <div className="inline-flex items-center gap-3 text-[12px] tracking-[0.35em] text-dust">
+            <span>越历{toChineseNum(state.year)}年</span>
+            <span>·</span>
+            <span className="text-cinnabar-2">大限已至 · 身死道消</span>
           </div>
-          <h2 className="font-serif-cn text-3xl font-black text-[#f5e5c0]">
-            {over.deadName} · {over.realmText}
+          <h2 className="font-brush text-4xl engraved tracking-[0.2em]">
+            故{over.deadName}之碑
           </h2>
-          <p className="text-sm text-[#bfb6a2] leading-relaxed bg-[#0c1017] p-4 rounded-xl border border-[#d4a853]/20 text-left">
-            {over.epitaph}
-          </p>
+          <div className="text-[13px] text-gold tracking-widest">{over.realmText}</div>
         </div>
 
+        <Divider />
+
+        {/* 碑文 */}
+        <p className="font-kai text-[15px] leading-8 engraved indent-[2em] px-4 py-4 bg-black/25 border border-[#514c44]/70">
+          {over.epitaph}
+        </p>
+
+        {/* CK3 式传位继任 */}
         {heirs.length > 0 ? (
           <div className="space-y-3">
-            <div className="text-sm font-serif-cn font-bold text-[#f2dfaf] flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#d4a853]" />
-              择定血脉子嗣 / 亲传弟子传位（续演同一越国江湖！）
+            <div className="flex items-center gap-2.5">
+              <Seal text="传位" size={26} />
+              <span className="font-brush text-[22px] text-gold-2 tracking-wider">
+                择一血脉或亲传弟子继任衣钵（续演此界风云）
+              </span>
             </div>
-            <div className="space-y-2 max-h-56 overflow-y-auto">
+            <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
               {heirs.map((h) => (
                 <button
                   key={h.id}
                   onClick={() => onInherit(h.id)}
-                  className="w-full text-left p-3.5 rounded-xl bg-[#18202e] hover:bg-[#232e42] border border-[#d4a853]/35 hover:border-[#d4a853] transition flex items-center justify-between cursor-pointer"
+                  className="w-full text-left p-3.5 bg-[#1b1916] hover:bg-[#25211c] border border-[#c9a45c]/35 hover:border-gold-2 transition flex items-center justify-between gap-3 cursor-pointer"
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-serif-cn font-bold text-base text-[#f6e7c4]">{h.name}</span>
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded border ${REALM_META[h.realm].badgeClass}`}>
-                        {formatRealm(h.realm, h.subStage, h.qiPurity)}
-                      </span>
+                      <span className="font-brush text-[22px] text-gold-2 leading-none">{h.name}</span>
+                      <RealmSeal realm={h.realm} subStage={h.subStage} qiPurity={h.qiPurity} size="xs" />
                     </div>
-                    <div className="text-xs text-[#9c9484] mt-0.5">
-                      年岁 {h.age}/{h.maxAge} · 资质 {h.spiritAptitude} · 性格【{h.personality}】
+                    <div className="font-kai text-[12px] text-ash mt-1">
+                      年岁 {h.age}/{h.maxAge} · 灵窍资质 {h.spiritAptitude} · 性情【{h.personality}】 ·{' '}
+                      {formatRealm(h.realm, h.subStage, h.qiPurity)}
                     </div>
                   </div>
-                  <span className="text-xs px-3 py-1.5 rounded-lg bg-[#d4a853] text-[#11151d] font-bold flex items-center gap-1">
-                    <Crown className="w-3.5 h-3.5" />
-                    传位继任
-                  </span>
+                  <span className="btn btn-gold px-3.5 py-1.5 text-[12.5px] shrink-0">继任衣钵</span>
                 </button>
               ))}
             </div>
           </div>
         ) : (
-          <div className="text-center text-xs text-[#9a9282] py-2">
-            此世无血脉子嗣与亲传弟子留世，衣钵已断。
+          <div className="text-center font-kai text-[13.5px] text-dust py-2">
+            此世无子嗣与亲传留世，香火已绝。
           </div>
         )}
 
-        <div className="pt-2 border-t border-[#d4a853]/20 flex justify-center">
-          <button
-            onClick={onRestart}
-            className="px-6 py-2.5 rounded-xl bg-[#1c2433] hover:bg-[#273247] border border-[#d4a853]/40 text-[#f3e1b4] text-sm font-medium flex items-center gap-2 cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" />
-            转世重开（可任选散修 / 望族 / 金丹后裔）
+        <div className="pt-3 border-t border-[#514c44]/60 flex justify-center">
+          <button onClick={onRestart} className="btn btn-ink px-6 py-2.5 text-[14px]">
+            转世重开（另择散修 / 望族 / 金丹后裔）
           </button>
         </div>
       </div>

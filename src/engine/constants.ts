@@ -85,13 +85,13 @@ export const REALM_META: Record<
   },
   daotai: {
     name: '道胎',
-    honorific: '仙君',
+    honorific: '道胎',
     maxSubStage: 1,
     baseMaxAge: 9999,
     basePower: 999999,
     color: '#f87171',
     badgeClass: 'bg-rose-950/90 text-rose-200 border-rose-500/60',
-    statusDesc: '古称元婴，空证大道，高悬万古云端的执棋大能。',
+    statusDesc: '金丹之后为道胎，再上为金仙、仙君、玄主。金仙及以上通常远赴天外。',
   },
 };
 
@@ -119,7 +119,7 @@ export function formatRealm(realm: MajorRealm, subStage: number, qiPurity?: stri
     return `练气${subStage}层${tag}`;
   }
   if (realm === 'daotai') {
-    return '道胎仙君';
+    return '道胎';
   }
   return `${meta.name}${FOUR_STAGE_NAMES[subStage] || ''}`;
 }
@@ -233,7 +233,7 @@ export const SURNAMES = [
 ];
 
 export const GIVEN_NAMES_MALE = [
-  '通崖', '项平', '玄锋', '景明', '承渊', '炙云', '初庭', '行舟', '伯安', '仲远',
+  '通崖', '项平', '玄锋', '景明', '承渊', '炙云', '行舟', '伯安', '仲远',
   '清衡', '晦明', '昭然', '镇岳', '凌霄', '崇光', '长庚', '守正', '无咎', '修远',
   '渊渟', '子衿', '元晦', '季平', '敬之', '道玄', '鹤龄', '鸣玉', '观澜', '扶风',
 ];

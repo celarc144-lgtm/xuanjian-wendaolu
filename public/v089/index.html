@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>玄鉴仙族模拟器 v0.8.9 · 问道扩充版</title>
+  <link rel="stylesheet" href="styles/base-v089.css" />
+  <link rel="stylesheet" href="styles/mod-plus.css" />
+</head>
+<body>
+<div class="app"><main class="shell">
+<section class="screen active" id="home">
+<div class="home-art">
+<div class="moon"></div><div class="mountain"></div><div class="mirror"></div>
+<div class="home-art-copy"><small>月华照世 · 仙鉴沉浮</small><div>一命入此世，问道几重天</div></div>
+</div>
+<div class="home-main">
+<div class="top-ornament"></div>
+<div class="eyebrow">玄 鉴 仙 族 · 人 生 模 拟</div>
+<h1>玄鉴仙族<br/>模拟器</h1>
+<div class="subtitle">从凡俗起步，于一世寿数间观修行、宗门、洞天与天下风云。紫府金丹、服气养性、古释今释三法并行；师徒、仙国与六权柄也会随天下自行流转。<br/>你所行之道会受正位、开道与权柄兴衰真实影响，而世界并不会因为你没有看见便停止变化。</div>
+<div class="producer-note">原版制作人：渊照洞真道尊（v0.8.9） · 问道扩充 Mod：自由出身 / 金丹后裔 / 择嗣传位</div>
+<div class="meta-card">
+<div class="meta-item"><b id="homeRuns">0</b><span>已历人生</span></div>
+<div class="meta-item"><b id="homeBest">凡俗</b><span>最高道行</span></div>
+<div class="meta-item"><b id="homeAch">0 / 16</b><span>已得成就</span></div>
+</div>
+<div class="levelrow"><span id="levelText">玩家等级 Lv.1</span><span id="xpText">0 / 80</span></div>
+<div class="progress"><i id="xpBar"></i></div>
+<div class="level-trait-note">点击「择命入世」后再定姓名与本命天赋。玩家等级越高，蓝、紫品质天赋进入候选的概率越高。</div>
+<button class="primary" id="startBtn">择 命 入 世</button>
+<div class="secondary-row">
+<button class="ghost" data-modal="ranking">🏆 生涯榜</button>
+<button class="ghost" data-modal="achievements">✦ 成就</button>
+<button class="ghost" data-modal="settings">⚙ 设置</button>
+</div>
+<div class="secondary-row" style="margin-top:8px;grid-template-columns:1fr">
+<button class="ghost" data-modal="codex">📚 设定志</button>
+</div>
+<div class="footer-note">v0.8.9 · 阻道与金性妖邪：求金可能遭异道真君阻道；NPC求金失败极低概率化金性妖邪，终由阴司收束。<br/><button class="ghost" data-modal="help" style="padding:6px 10px;margin-top:8px">📜 玩法说明</button></div>
+</div>
+</section>
+<section class="screen" id="game">
+<header class="game-head">
+<div class="brand">玄鉴仙族模拟器 <span class="version-tag">v0.8.9</span></div>
+<div class="year" id="gameAge">0 岁</div>
+<div class="spacer"></div>
+<button class="head-btn" data-modal="relations">人物谱</button>
+<button class="head-btn" data-modal="map">天下舆图</button>
+<button class="head-btn" id="pauseBtn">⏸ 暂停</button>
+<button class="head-btn" data-modal="settings">⚙</button>
+<button class="head-btn" id="endBtn">提前结算</button>
+</header>
+<div class="game-grid">
+<aside class="profile">
+<div class="nameplate"><small>此世姓名</small><h2 id="charName">—</h2><p id="charOrigin">—</p><div class="world-year-badge" id="worldYearText">玄鉴历 — 年</div></div>
+<div class="stats">
+<div class="stat stat-key"><span>境 界</span><b id="statRealm">凡俗</b></div>
+<div class="stat stat-key"><span>道 途</span><b id="statPath">未定</b></div>
+<div class="stat"><span>年 龄</span><b id="statAge">0 岁</b></div>
+<div class="stat"><span>余 寿</span><b id="statLife">—</b></div>
+<div class="stat"><span id="statEssenceLabel">真 元</span><b id="statEssence">0</b></div>
+<div class="stat"><span>命 数</span><b id="statFortune">—</b></div>
+<div class="stat"><span>天 资</span><b id="statWisdom">—</b></div>
+<div class="stat"><span>道 慧</span><b id="statDaoHui">—</b></div>
+</div>
+<div class="realm-card">
+<div class="realm-line"><span id="stageLabel">修行进境</span><strong id="stageValue">凡俗</strong></div>
+<div class="bar"><i id="cultBar"></i></div>
+<div style="display:flex;justify-content:space-between;margin-top:7px;font-size:11px;color:var(--muted)"><span id="cultText">0 / 100</span><span id="talentText">天资 —</span></div>
+</div>
+<div>
+<div class="mini-title"><b>命中所得</b><small id="itemCount">0 项</small></div>
+<div class="tags" id="itemTags"><span class="tag">尚无</span></div>
+</div>
+<div id="divineBox" style="display:none">
+<div class="mini-title"><b>神通</b><small id="divineCount">0 / 5</small></div>
+<div class="divine-list" id="divineList"></div>
+</div>
+<div class="relation-card" id="relationBox">
+<div class="mini-title"><b>人世关系</b><small>亲缘与法脉</small></div>
+<div class="relation-line"><span>师承</span><b id="mentorText">尚无固定师承</b></div>
+<div class="relation-line"><span>门下</span><b id="studentsText">尚未收徒</b></div>
+<div class="relation-line"><span>道侣</span><b id="spouseText">尚无</b></div>
+<div class="relation-line"><span>子女</span><b id="childrenText">尚无</b></div>
+<button class="mini-action" data-modal="relations">查看人物谱</button>
+</div>
+<div id="worldState" style="display:none">
+<div class="mini-title"><b>本道态势</b><small>世界状态</small></div>
+<div class="tags" id="worldStateText"></div>
+</div>
+<div class="world-overview" id="worldOverview">
+<div class="mini-title"><b>天下格局</b><small id="worldOverviewYear">世局流转</small></div>
+<div class="world-grid" id="worldOverviewText"></div>
+<div class="world-rumor" id="worldOverviewRumor">天下尚无足以传遍四方的大事。</div>
+</div>
+</aside>
+<section class="timeline-panel">
+<div class="timeline-top"><h3>这一世</h3><small>岁序自流 · 因果自结</small></div>
+<div class="timeline" id="timeline"></div>
+<div class="current-action"><span><i class="pulse"></i><span id="actionText">天地无言，岁月自行。</span></span><span id="speedText">0.30 秒 / 步</span></div>
+</section>
+</div>
+</section>
+<section class="screen" id="result">
+<div class="result-wrap">
+<div class="seal" id="resultSeal">一世</div>
+<h2 id="resultTitle">此生已尽</h2>
+<div class="result-sub" id="resultSub">—</div>
+<div class="result-grid">
+<div class="result-cell"><span>最高境界</span><b id="resultRealm">—</b></div>
+<div class="result-cell"><span>所行道途</span><b id="resultPath">—</b></div>
+<div class="result-cell"><span>享年</span><b id="resultAge">—</b></div>
+<div class="result-cell"><span>获得经验</span><b id="resultXp">—</b></div>
+</div>
+<div class="epitaph" id="epitaph">—</div>
+<div class="result-actions">
+<button class="primary" id="againBtn" style="letter-spacing:.08em">再历一世</button>
+<button class="ghost" id="reviewBtn">📜 回顾人生</button>
+<button class="ghost" id="homeBtn">返回首页</button>
+</div>
+</div>
+</section>
+</main></div>
+<div class="modal" id="modal-settings"><div class="modal-card">
+<button class="close" data-close="">×</button><h3>设置</h3>
+<div class="setting-row"><span>岁序速度 <small id="speedSettingLabel" style="color:var(--muted)">0.06 秒 / 步</small></span><input id="speedRange" max="600" min="10" step="10" type="range" value="60"/></div>
+<div class="setting-row"><span><b>自动采气定途</b><div class="switch-note">开启后不暂停弹窗，按当世灵机权重自动择一路，适合连续快速模拟。</div></span><button class="switch on" id="autoQiSwitch"><i></i></button></div>
+<div class="setting-row"><span>轻音效</span><button class="switch on" id="soundSwitch"><i></i></button></div>
+<div class="setting-row"><span>自动滚动人生录</span><button class="switch on" id="scrollSwitch"><i></i></button></div>
+<button class="ghost" id="ultraBtn" style="width:100%;margin-top:10px">⚡ 切到极速 0.01秒 / 步</button>
+</div></div>
+<div class="modal" id="modal-achievements"><div class="modal-card"><button class="close" data-close="">×</button><h3>成就</h3><div class="ach-list" id="achList"></div></div></div>
+<div class="modal" id="modal-ranking"><div class="modal-card"><button class="close" data-close="">×</button><h3>生涯榜</h3><div id="rankWrap"></div></div></div>
+<div class="modal" id="modal-help"><div class="modal-card"><button class="close" data-close="">×</button><h3>玩法说明 · v0.8.9</h3><div class="help">
+<p><b>每一世都从一个真实人物开始。</b>你会有姓名、家门、亲缘、师承、道侣、子女与山门归属；世界中的高境、洞天、大圣与权柄也会在你看不见时继续变化。</p>
+<p><b>天资采用自然六档。</b>平常、中正、聪敏、上佳、天纵、绝顶只代表本局人物自身的修炼禀赋。极好的人生由天资、命数、道慧、师承、资源与机缘共同形成，不设置一项可以自动通过所有概率判定的特殊资质。</p>
+<p><b>道慧改为软影响。</b>直接近邻可正常成闰；对炁、同根远亲、五德映照也不再使用某个单一数值作为硬门槛。道慧越高，越容易在第4、5门神通中自然融入远亲法意，真正求金时也会获得温和修正；道慧低仍有机会，只是更难。</p>
+<p><b>58条具体道途使用资料库有效神通池。</b>前三门严格本道上位；第4、5门才会出现本道下位、近邻上位与结构远亲。五上位→正位；四根一显→闰位；三上以上混本道下位→余位；完全无道论关系的外道不会凭空拼成金位。</p>
+<p><b>世界纪年会推进。</b>每一世出生在不同玄鉴纪年；玄鉴历300年虹霞空证、500年渊照空证属于固定世界里程碑，并会改变之后可接触到的道途与天下事件。</p>
+<p><b>渊照前置果位锁。</b>玄鉴历500年渊照空证以前，太阴与坎水可以正常修持，也可求余位、闰位，但两道正果仍锁于水月旧局，无人能够提前证得果位。玩家若提前触发空证，可以另立他道，但不能登记“渊照”，也不能复刻太阴＋坎水双基互证。</p>
+<p><b>天下有旧事，也有新局。</b>落霞山、水月照真、龙属、阴司、妖属大圣、旃檀林等会以各自的位格进入世局，不再只是设定志里的静态名词。</p>
+<p><b>功法只从真实来源获得。</b>师承、家族、宗门、坊市、遗府、夺法与洞天都可能给出完整法本；想再进一品，仍须再得更高层传承。凡俗至紫府各有明确寿限，金丹则以金性越过普通寿尽。</p>
+<p><b>高境神通不再按四年一轮快速刷新。</b>第2—5门分别有更长的最低沉淀期，越往后越慢；中正、聪敏等人物即使真元足够，也常要经历数轮传法、论道或自行参悟。宗门和家族传承能明显缩短弯路，但不能每隔数年稳定送一门神通。</p>
+<p><b>天下格局独立流转。</b>宗门声势、高境修士、战争、洞天、果位与权柄都有自己的状态。普通变化只是传闻；紫府异象、金丹天象、洞天显世、真人星沉、灭宗与开宗属于真正的大事。</p>
+<p><b>三法并行。</b>天下人物会真实分流为紫府金丹、服气养性与释修。服气沿黄冠、真人、真君羽士而上；古释由僧侣、法师直证法相，再求世尊，不经过怜愍、摩诃；今释则循僧侣、法师、怜愍、摩诃、法相、世尊而上。玩家自身也可能在早年遇到服气法门或释修种子，走出完全不同的一生。</p>
+<p><b>权柄会流动。</b>每一道的六权柄会被金丹、真君羽士持有、夺取、失落或归还。本道权柄外流会压低道势，夺回权柄、正位显化或道胎开道会抬高道势；这些变化真实修正同道修士的修炼、悟法与高境突破，并可能留下神通易象。</p>
+<p><b>师徒是真实关系。</b>师父与弟子都有姓名、境界、道途与存亡状态；转宗不会自动断绝师徒。师长可能传法、讲道、坐化或战死，弟子可能继承遗法；你达到足够境界后也会真正收徒并见证门下成长。</p>
+<p><b>仙国法进入天下。</b>明阳修士若真正登临王位，可成为唯一帝明阳；国势、国运、城邑与人口决定百官能借到何等持玄之力。帝明阳失位后仍可能低频复帝，仙国兴衰会成为世界核心事件。</p>
+<p><b>宗门是长期关系而不是一个标签。</b>人物可能入宗、积功、升为真传/执事/长老/峰主；紫府及以上修士只要资粮、人望与时势成熟，既可由散修开宗，也可能从旧宗别开一脉。自立山门后会有护宗大阵、门人、支峰、讲法与宗务，所属宗门若卷入战争、洞天远征或灭门，人物会实际受到影响。</p>
+<p><b>山门与高境都有长周期。</b>真人、真君会讲法；宗门战争可能破阵、同毁或久攻不下；紫府会寻灵物，金丹还能开辟属于自己的洞天。</p>
+<p><b>高位经营改为长期玩法。</b>金丹与真君羽士不再按“到龄即求道胎”处理，而要经历初、中、后、巅四段高位岁月，积天地功绩、执掌权柄、经营洞天、行尊修事，并可围绕低境修士暗中做局。余位行“移”、闰位行“变”，主位空悬时可以真正求果；正位则行“嬗”。道胎要求至少1000天地功绩与巅峰高位根基，失败不坠位，可继续长存再求。</p>
+<p><b>出生地与择命开局。</b>点击入世后先输入姓名，并从白、绿、蓝、紫四类候选中选一项本命天赋。玩家等级只改变蓝紫候选出现权重。人物出生地会落在天下舆图所示诸国、沿海与岛域之一，并进入人物资料。</p>
+<p><b>高境以尊号行于天下。</b>紫府与服气真人使用真人/大真人尊号；金丹、真君羽士按当前 WorldBox 规则生成“六字尊号正文 + 二字君号”，君号包括玄君、神君、真君、飞君，女性可称元君，特殊位格另有帝君、侍神等。本名仍保留在个人资料和亲缘关系中。</p>
+<p><b>上修可能暗中落子。</b>某些真君或更高位存在会替下修清路、送法、安排机缘，再在多年后收线。你可能顺势成为棋子，也可以装作不知、斩断牵丝，甚至在自己成就高位后反夺旧线；失败可能付出性命。</p>
+<p><b>家门高辈会真正护持后人。</b>有底蕴的家族会存在筑基、真人级宿老，他们可能传法、送资粮、替你疗伤；死劫临头时，家中高辈与师长也有机会真正赶到或留下护命手段。</p>
+<p><b>快速游玩。</b>设置里可开启自动采气并调整岁序速度；金丹前按春夏秋冬推进，完整世界结算仍只在每年春季运行一次，真君级以后恢复逐年推进。</p>
+</div></div></div>
+<div class="modal" id="modal-setup"><div class="modal-card setup-card"><button class="close" data-close="">×</button>
+<div class="setup-eyebrow">一世将启 · 择名择命</div><h3>定此世名讳与天赋</h3>
+<div class="setup-name"><label>此世姓名</label><div class="setup-name-row"><input autocomplete="off" id="playerNameInput" maxlength="10" placeholder="输入姓名，留空则随机"/><button class="ghost" id="randomNameBtn" type="button">随机</button></div></div>
+<div class="setup-sex"><label>角色性别</label><div class="sex-choice-row"><button class="sex-choice" data-sex="男" type="button">男</button><button class="sex-choice" data-sex="女" type="button">女</button><button class="sex-choice active" data-sex="随机" type="button">随机</button></div><small>性别会进入人物谱、婚配与高境尊号分支；随机仅在这一世开始时掷定一次。</small></div>
+<div class="talent-head"><div><b>本命天赋</b><small>四选一 · 白 / 绿 / 蓝 / 紫</small></div><div class="level-luck" id="talentLevelHint">等级影响高品质候选</div></div>
+<div class="talent-grid" id="talentCandidates"></div>
+<button class="primary setup-confirm" disabled="" id="setupConfirmBtn">携此命入世</button>
+</div></div>
+<div class="modal" id="modal-relations"><div class="modal-card relations-card"><button class="close" data-close="">×</button><h3>人物谱</h3>
+<div class="relation-tabs" id="relationTabs"></div><div class="relation-view" id="relationView"></div>
+</div></div>
+<div class="modal" id="modal-map"><div class="modal-card map-card"><button class="close" data-close="">×</button><h3>天下舆图</h3>
+<div class="map-note"><b id="mapBirthplace">此世出生地将在入世后记于舆图。</b><span> · 舆图已替换为本轮提供的新图。</span></div>
+<img alt="玄鉴天下舆图" class="world-map-image" src="assets/world-map.png"/>
+</div></div>
+<div class="modal" id="modal-codex"><div class="modal-card codex-card"><button class="close" data-close="">×</button><h3>玄鉴设定志</h3>
+<div class="codex-toolbar" id="codexTabs"></div><input class="codex-search" id="codexSearch" placeholder="搜索道途、神通、势力、丹药、妖圣……"/>
+<div class="codex-list" id="codexList"></div>
+</div></div>
+<div class="modal" id="modal-review"><div class="modal-card"><button class="close" data-close="">×</button><h3>这一生</h3><div class="life-review" id="reviewContent"></div></div></div>
+<div class="modal" id="modal-choice"><div class="modal-card choice-card"><h3 id="choiceTitle">抉择</h3><p id="choiceText"></p><div class="choices" id="choiceList"></div></div></div>
+<div class="toast" id="toast"></div>
+
+  <!-- 原版数据层 -->
+  <script src="data/names.js"></script>
+  <script src="data/titles.js"></script>
+  <script src="data/gold-nature.js"></script>
+  <script src="data/doctrine-events.js"></script>
+
+  <!-- 原版核心引擎 v0.8.9 -->
+  <script src="core/runtime.bundle.js"></script>
+  <script src="core/version-lock.js"></script>
+  <script src="core/bootstrap.js"></script>
+  <script src="core/performance-monitor.js"></script>
+  <script src="core/worker-bridge.js"></script>
+  <script>window.__XJ_MOBILE_SINGLE_FILE=true;</script>
+
+  <!-- 问道扩充 Mod 层（模块化小更新，可按需插拔） -->
+  <script src="mods/mod-origins.js"></script>
+  <script src="mods/mod-succession.js"></script>
+</body>
+</html>

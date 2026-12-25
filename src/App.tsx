@@ -1,26 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Activity,
-  BookOpen,
-  Coins,
-  Compass,
-  Crown,
-  FastForward,
-  Flame,
-  HeartPulse,
-  ScrollText,
-  Shield,
-  Sparkles,
-  Users,
-  Zap,
-} from 'lucide-react';
+import { Court } from './components/Court';
 import { DeathModal, EventModal } from './components/EventAndDeathModals';
 import { FruitionBoard } from './components/FruitionBoard';
 import { LineagePanel } from './components/LineagePanel';
 import { SocialPanel } from './components/SocialPanel';
 import { StartScreen } from './components/StartScreen';
 import { WorldMapView } from './components/WorldMapView';
-import { REALM_META, SEASON_NAMES, formatRealm, getDaoById } from './engine/constants';
+import { SEASON_NAMES, getDaoById } from './engine/constants';
 import { getMapNode } from './engine/mapData';
 import {
   SocialActionType,
@@ -35,12 +21,14 @@ import {
 } from './engine/simulation';
 import { GameState } from './engine/types';
 import { createNewWorld } from './engine/worldGen';
+import { Divider, Incense, RealmSeal, Seal, SectionTitle, toChineseNum } from './ui/kit';
 
 const SAVE_STORAGE_KEY = 'xuanjian_wendaolu_save_v1';
 
 type TabKey = 'map' | 'social' | 'fruition' | 'lineage' | 'logs';
 
 export function App() {
+  const [court,showCourt]=useState(()=>window.location.hash==='#court');
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [hasSavedGame, setHasSavedGame] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('map');
@@ -72,7 +60,7 @@ export function App() {
     window.clearTimeout((window as unknown as { __xjToast?: number }).__xjToast);
     (window as unknown as { __xjToast?: number }).__xjToast = window.setTimeout(() => {
       setToast(null);
-    }, 3800);
+    }, 4200);
   };
 
   const handleStartNew = (opts: {
@@ -85,7 +73,7 @@ export function App() {
     setGameState(fresh);
     setActiveTab('map');
     setSelectedNpcId(null);
-    showToast(true, `越历三百十二年，${opts.playerName}踏入仙途！`);
+    showToast(true, `越历三百十二年春，${opts.playerName}踏入越国仙途。`);
   };
 
   const handleContinueSave = () => {
@@ -95,10 +83,10 @@ export function App() {
         const parsed = JSON.parse(raw) as GameState;
         setGameState(parsed);
         setActiveTab('map');
-        showToast(true, '已续接上次越国仙途存档。');
+        showToast(true, '已启封旧卷，续接越国仙途。');
       }
     } catch {
-      showToast(false, '存档读取失败，请开启新档。');
+      showToast(false, '旧卷损毁，请重开新档。');
     }
   };
 
@@ -120,15 +108,17 @@ export function App() {
       if (!parsed.playerId || !parsed.characters) throw new Error('invalid');
       setGameState(parsed);
       setActiveTab('map');
-      showToast(true, '存档码导入成功！');
+      showToast(true, '密文存档启封成功。');
     } catch {
-      showToast(false, '存档码格式无效，请检查是否复制完整。');
+      showToast(false, '密文残缺有误，请查验是否抄录完整。');
     }
   };
 
+  if (!gameState && court) return <Court exit={()=>{showCourt(false);window.history.replaceState(null,'',location.pathname+location.search)}}/>;
   if (!gameState) {
     return (
       <StartScreen
+        onCourt={()=>{showCourt(true);window.history.replaceState(null,'','#court')}}
         hasSavedGame={hasSavedGame}
         onStartNew={handleStartNew}
         onContinueSave={handleContinueSave}
@@ -178,9 +168,9 @@ export function App() {
     if (stoppedEarlyReason) {
       showToast(true, stoppedEarlyReason);
     } else if (quarters === 1) {
-      showToast(true, `步入越历 ${state.year} 年${SEASON_NAMES[state.season]}，行动力已恢复。`);
+      showToast(true, `时至越历${toChineseNum(state.year)}年${SEASON_NAMES[state.season]}，行动已复。`);
     } else {
-      showToast(true, `闭关结束，时光已至越历 ${state.year} 年${SEASON_NAMES[state.season]}。`);
+      showToast(true, `闭关出山，岁月已至越历${toChineseNum(state.year)}年${SEASON_NAMES[state.season]}。`);
     }
   };
 
@@ -194,164 +184,190 @@ export function App() {
     const next = inheritAsHeir(gameState, heirId);
     setGameState(next);
     setActiveTab('map');
-    showToast(true, `衣钵相承！第 ${next.lineageCount} 代续写仙途！`);
+    showToast(true, `衣钵相承！第${toChineseNum(next.lineageCount)}代续写越国仙途。`);
   };
+
+  const tabs: Array<{ key: TabKey; seal: string; label: string }> = [
+    { key: 'map', seal: '舆', label: '越国舆图' },
+    { key: 'social', seal: '交', label: '江湖博弈' },
+    { key: 'fruition', seal: '果', label: '果位天榜' },
+    { key: 'lineage', seal: '谱', label: '道途传位' },
+    { key: 'logs', seal: '史', label: `编年邸报（${gameState.logs.length}）` },
+  ];
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* 顶部常驻状态栏 */}
-      <header className="sticky top-0 z-30 bg-[#0d1118]/95 backdrop-blur-md border-b border-[#d4a853]/25 px-4 py-3">
-        <div className="max-w-7xl mx-auto flex flex-col gap-3">
-          {/* 第一行：身份、境界、核心政治数值与时间推进 */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-serif-cn text-xl font-black text-[#f6e6c1]">{player.name}</span>
-                  <span className={`text-xs px-2 py-0.5 rounded border ${REALM_META[player.realm].badgeClass}`}>
-                    {formatRealm(player.realm, player.subStage, player.qiPurity)}
+      {/* ======================= 墨漆卷首名帖 ======================= */}
+      <header className="sticky top-0 z-30 bg-[#110e0b]/95 backdrop-blur-md border-b border-[#c9a45c]/30 shadow-[0_12px_30px_-10px_rgba(0,0,0,0.8)]">
+        <div className="max-w-[1440px] mx-auto px-4 md:px-6 pt-3 pb-2.5 space-y-2.5">
+          {/* 上栏：人物名帖 + 节气行动印台 */}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            {/* 左：朱印 + 名讳境界 + 关键数理 */}
+            <div className="flex items-center gap-3.5 min-w-0">
+              <Seal text={player.name.slice(0, 1)} size={42} />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="font-brush text-[28px] leading-none text-gold-2 tracking-wider">
+                    {player.name}
                   </span>
-                  <span className="text-xs text-[#9b9382] hidden sm:inline">
+                  <RealmSeal realm={player.realm} subStage={player.subStage} qiPurity={player.qiPurity} size="sm" />
+                  <span className="font-kai text-[12.5px] text-ash hidden sm:inline">
                     {getDaoById(player.daoId).name}脉 · {currNode.name}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#9e9685] mt-1">
-                  <span>越历 {gameState.year} 年{SEASON_NAMES[gameState.season]}</span>
-                  <span>
-                    寿元 <strong className={player.maxAge - player.age <= 12 ? 'text-rose-400' : 'text-[#e8dcc1]'}>{player.age}/{player.maxAge}</strong>
-                  </span>
-                  <span className="flex items-center gap-1 text-amber-300">
-                    <Coins className="w-3.5 h-3.5" /> {player.spiritStones}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <HeartPulse className={`w-3.5 h-3.5 ${player.injury > 0 ? 'text-rose-400' : 'text-emerald-400'}`} />
-                    伤势 {player.injury}%
-                  </span>
-                  <span className="flex items-center gap-1 text-violet-300">
-                    <Shield className="w-3.5 h-3.5" /> 威慑 {player.deterrence} / 软肋 {player.familySoftSpot}
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-dust mt-1.5 tabular-nums">
+                  <span className="text-gold">
+                    越历{toChineseNum(gameState.year)}年 · {SEASON_NAMES[gameState.season]}
                   </span>
                   <span>
-                    靠山：
-                    <strong className="text-[#ebd397]">
-                      {patron ? `${patron.name}(垂青${player.patronFavor}${player.isChosenPiece ? '·落子' : ''})` : '无'}
+                    寿元{' '}
+                    <strong className={player.maxAge - player.age <= 12 ? 'text-cinnabar-2' : 'text-bone'}>
+                      {player.age}/{player.maxAge}
+                    </strong>
+                  </span>
+                  <span>
+                    灵石 <strong className="text-gold-2">{player.spiritStones}</strong>
+                  </span>
+                  <span>
+                    伤势{' '}
+                    <strong className={player.injury > 0 ? 'text-cinnabar-2' : 'text-[#7fae8a]'}>
+                      {player.injury}%
+                    </strong>
+                  </span>
+                  <span>
+                    威慑 <strong className="text-[#ad85c4]">{player.deterrence}</strong> / 软肋{' '}
+                    <strong className="text-bone">{player.familySoftSpot}</strong>
+                  </span>
+                  <span>
+                    靠山{' '}
+                    <strong className="text-gold-2">
+                      {patron
+                        ? `${patron.name}（垂青${player.patronFavor}${player.isChosenPiece ? ' · 落子' : ''}）`
+                        : '无'}
                     </strong>
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* 快捷行动与智能时间流速 */}
+            {/* 右：行动灯火 + 苦修/破境 + 推演岁月 */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="px-2.5 py-1.5 rounded-lg bg-[#151c27] border border-[#d4a853]/30 text-xs text-[#ebd298] flex items-center gap-1">
-                <Zap className="w-3.5 h-3.5 text-[#d4a853]" />
-                行动力 <strong>{gameState.ap}/{gameState.maxAp}</strong>
+              {/* 行动灯火 */}
+              <div
+                className="flex items-center gap-2 px-3 py-1.5 border border-[#c9a45c]/25 bg-[#17130f]"
+                title="本季剩余行动力"
+              >
+                <span className="text-[11px] text-dust tracking-widest">行动</span>
+                <span className="flex items-center gap-1.5">
+                  {Array.from({ length: gameState.maxAp }).map((_, i) => {
+                    const lit = i < gameState.ap;
+                    return (
+                      <span
+                        key={i}
+                        className={`inline-block w-2.5 h-2.5 rotate-45 border ${
+                          lit ? 'bg-[#e3c483] border-[#f6e2ae] lamp-on' : 'bg-transparent border-[#4f473b]'
+                        }`}
+                        style={lit ? { boxShadow: '0 0 8px rgba(227,196,131,0.75)' } : undefined}
+                      />
+                    );
+                  })}
+                </span>
               </div>
 
-              <button
-                onClick={handleCultivate}
-                className="px-3 py-1.5 rounded-lg bg-emerald-950/75 hover:bg-emerald-900/80 border border-emerald-500/45 text-emerald-200 text-xs font-medium flex items-center gap-1 cursor-pointer transition"
-              >
-                <Activity className="w-3.5 h-3.5" />
-                {player.injury > 0 ? '调息疗伤' : `苦修(${player.cultivation}%)`}
+              <button onClick={handleCultivate} className="btn btn-ink px-3.5 py-1.5 text-[12.5px]">
+                {player.injury > 0 ? '打坐疗伤' : `吐纳苦修（${player.cultivation}%）`}
               </button>
 
               {canBreakthrough && (
                 <button
                   onClick={() => handleBreakthrough()}
-                  className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-violet-500 hover:brightness-110 text-white text-xs font-bold flex items-center gap-1 animate-pulse-glow cursor-pointer"
+                  className="btn btn-cinnabar breath px-4 py-1.5 text-[13px] font-bold"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  叩关破境！
+                  叩关破境
                 </button>
               )}
 
-              <div className="h-5 w-px bg-[#d4a853]/20 mx-0.5 hidden sm:block" />
+              <span className="h-5 w-px bg-[#c9a45c]/20 mx-0.5 hidden sm:inline-block" />
 
-              <button
-                onClick={() => handleAdvance(1)}
-                className="px-3 py-1.5 rounded-lg bg-[#d4a853] hover:bg-[#e4b961] text-[#11151d] text-xs font-bold flex items-center gap-1 cursor-pointer transition"
-              >
-                <FastForward className="w-3.5 h-3.5" />
+              <button onClick={() => handleAdvance(1)} className="btn btn-gold px-3.5 py-1.5 text-[12.5px]">
                 推进一季
               </button>
               <button
                 onClick={() => handleAdvance(4)}
-                title="自动闭关修炼一年，遇瓶颈、上修召见或死敌报复自动出关"
-                className="px-2.5 py-1.5 rounded-lg bg-[#1b2332] hover:bg-[#253044] border border-[#d4a853]/30 text-[#e8d6ac] text-xs cursor-pointer transition"
+                title="闭关一年，遇瓶颈、上修召见或死敌报复自动出关"
+                className="btn btn-ink px-3 py-1.5 text-[12px]"
               >
-                闭关1年
+                闭关一载
               </button>
               <button
                 onClick={() => handleAdvance(20)}
-                title="自动闭关五年（筑基/紫府长寿期专用），遇大事自动打断"
-                className="px-2.5 py-1.5 rounded-lg bg-[#1b2332] hover:bg-[#253044] border border-[#d4a853]/30 text-[#e8d6ac] text-xs cursor-pointer transition"
+                title="闭关五年，筑基/紫府长寿期专用，遇大事自动出关"
+                className="btn btn-ink px-3 py-1.5 text-[12px]"
               >
-                闭关5年
+                闭关五载
               </button>
             </div>
           </div>
 
-          {/* 第二行：五大主面板导航 + 修为进度细条 */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#d4a853]/15">
-            <nav className="flex flex-wrap gap-1.5">
-              {[
-                { key: 'map', label: '越国舆图', icon: Compass },
-                { key: 'social', label: '江湖博弈与站队', icon: Users },
-                { key: 'fruition', label: '果位天榜与金丹棋局', icon: Crown },
-                { key: 'lineage', label: '道途神通与传位谱系', icon: BookOpen },
-                { key: 'logs', label: `越国编年史 (${gameState.logs.length})`, icon: ScrollText },
-              ].map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.key;
+          {/* 下栏：古籍书签式分页 + 香篆境满细条 */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#c9a45c]/15">
+            <nav className="flex flex-wrap items-center gap-1">
+              {tabs.map((t) => {
+                const active = activeTab === t.key;
                 return (
                   <button
-                    key={item.key}
-                    onClick={() => setActiveTab(item.key as TabKey)}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition cursor-pointer ${
+                    key={t.key}
+                    onClick={() => setActiveTab(t.key)}
+                    className={`px-3.5 py-1.5 text-[13px] tracking-widest flex items-center gap-2 border-b-2 transition cursor-pointer ${
                       active
-                        ? 'bg-[#d4a853]/20 border-[#d4a853] text-[#f7e7c2]'
-                        : 'bg-transparent border-transparent text-[#9f9685] hover:bg-[#171e2b] hover:text-[#e6dac0]'
+                        ? 'border-cinnabar text-gold-2 bg-[#211b14]'
+                        : 'border-transparent text-ash hover:text-bone hover:bg-white/[0.02]'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5" />
-                    {item.label}
+                    <Seal
+                      text={t.seal}
+                      size={18}
+                      outline={!active}
+                      color={active ? '#a8321f' : '#8a6f3e'}
+                    />
+                    <span>{t.label}</span>
                   </button>
                 );
               })}
             </nav>
 
-            <div className="flex items-center gap-2 text-[11px] text-[#9c9484] w-full sm:w-56">
-              <span className="shrink-0">境满</span>
-              <div className="flex-1 h-1.5 rounded-full bg-[#1a2230] overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-[#3fb89a] to-[#d4a853] transition-all duration-300"
-                  style={{ width: `${player.cultivation}%` }}
-                />
-              </div>
-              <span className="shrink-0 text-[#e8d5a8]">{player.cultivation}%</span>
+            <div className="flex items-center gap-2.5 text-[11px] text-dust w-full sm:w-60">
+              <span className="tracking-widest shrink-0">境满</span>
+              <Incense
+                value={player.cultivation}
+                color={canBreakthrough ? '#d4553a' : '#c9a45c'}
+                className="flex-1"
+              />
+              <span className="tabular-nums text-gold shrink-0">{player.cultivation}%</span>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Toast 反馈条 */}
+      {/* 批注浮条（Toast） */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-40 max-w-md">
+        <div className="fixed bottom-5 right-5 z-40 max-w-md fade-up">
           <div
-            className={`px-4 py-3 rounded-xl border shadow-2xl text-xs md:text-sm backdrop-blur-md flex items-center gap-2 ${
+            className={`px-4 py-3 border shadow-[0_14px_34px_rgba(0,0,0,0.8)] text-[13px] flex items-start gap-2.5 ${
               toast.ok
-                ? 'bg-[#122026]/95 border-[#3fb89a]/60 text-emerald-100'
-                : 'bg-[#2a1318]/95 border-rose-500/60 text-rose-100'
+                ? 'bg-[#1a1611]/96 border-[#c9a45c]/65 text-bone'
+                : 'bg-[#251210]/96 border-[#d4553a]/75 text-[#f6d5cb]'
             }`}
           >
-            <Flame className={`w-4 h-4 shrink-0 ${toast.ok ? 'text-emerald-400' : 'text-rose-400'}`} />
-            <span>{toast.text}</span>
+            <Seal text={toast.ok ? '记' : '警'} size={20} color={toast.ok ? '#8a6f3e' : '#a8321f'} className="mt-0.5" />
+            <span className="font-kai leading-6">{toast.text}</span>
           </div>
         </div>
       )}
 
-      {/* 主视图区域 */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-5">
+      {/* 主卷区 */}
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 md:px-6 py-5 space-y-5">
         {activeTab === 'map' && (
           <WorldMapView
             state={gameState}
@@ -388,78 +404,80 @@ export function App() {
         )}
 
         {activeTab === 'logs' && (
-          <div className="ink-panel rounded-2xl p-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-[#d4a853]/20 pb-3">
-              <h2 className="font-serif-cn text-lg font-bold text-[#f5e3b6] flex items-center gap-2">
-                <ScrollText className="w-5 h-5 text-[#d4a853]" />
-                越国修仙编年史与江湖邸报
-              </h2>
-              <span className="text-xs text-[#91897a]">记录你此世及历代血脉的兴衰轨迹</span>
-            </div>
-            <div className="space-y-2.5 max-h-[620px] overflow-y-auto pr-1">
+          <div className="lacquer p-6 space-y-4 fade-up">
+            <SectionTitle
+              title="越国编年史 · 江湖邸报"
+              sub="一纸墨痕，记此身及历代血脉在越国与江南的兴衰沉浮"
+              seal="史卷"
+            />
+            <Divider />
+            <div className="space-y-2.5 max-h-[640px] overflow-y-auto pr-1">
               {gameState.logs.map((log) => (
-                <div
+                <article
                   key={log.id}
-                  className={`p-3.5 rounded-xl border ${
+                  className={`p-4 border-l-2 ${
                     log.important
-                      ? 'bg-[#19202e] border-[#d4a853]/40'
-                      : 'bg-[#10151e] border-[#d4a853]/15'
+                      ? 'border-cinnabar bg-[#1d1812]'
+                      : 'border-[#c9a45c]/30 bg-[#14110d]'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-[#1d2534] text-[#d4a853] text-[10px]">
-                        {log.category}
-                      </span>
-                      <span className="font-serif-cn font-bold text-sm text-[#f4e5c0]">{log.title}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <Seal text={log.category.slice(0, 1)} size={20} outline={!log.important} />
+                      <h4 className="font-brush text-[20px] text-gold-2 tracking-wider leading-none">
+                        {log.title}
+                      </h4>
                     </div>
-                    <span className="text-[11px] text-[#837b6c]">
-                      越历 {log.year} 年{SEASON_NAMES[log.season]}
+                    <span className="font-kai text-[12px] text-dust">
+                      越历{toChineseNum(log.year)}年 · {SEASON_NAMES[log.season]}
                     </span>
                   </div>
-                  <p className="text-xs text-[#b5ac99] mt-1.5 leading-relaxed">{log.content}</p>
-                </div>
+                  <p className="font-kai text-[13.5px] text-[#c5b9a0] mt-2 leading-6">{log.content}</p>
+                </article>
               ))}
             </div>
           </div>
         )}
 
-        {/* 底部常驻近期邸报速览（在非日志页显示最近 3 条，防止错过大事） */}
+        {/* 底部常驻近期邸报速览 */}
         {activeTab !== 'logs' && (
-          <div className="ink-panel rounded-2xl p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-serif-cn font-bold text-[#d4a853] tracking-wider">
-                近期江湖风声与日志
-              </span>
+          <footer className="lacquer px-5 py-4">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Seal text="报" size={20} outline />
+                <span className="font-brush text-[19px] text-gold-2 tracking-widest">近期江湖风声</span>
+              </div>
               <button
                 onClick={() => setActiveTab('logs')}
-                className="text-[11px] text-[#9b9382] hover:text-[#f2dfaf] cursor-pointer"
+                className="btn btn-ghost text-[12px] px-2 py-0.5"
               >
-                查看全部编年史 →
+                展阅全卷编年 ›
               </button>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {gameState.logs.slice(0, 3).map((log) => (
                 <div
                   key={log.id}
-                  className="rounded-xl bg-[#0f141c] border border-[#d4a853]/15 p-2.5 text-xs"
+                  className="lacquer-flat px-3.5 py-2.5 border-l-2 border-l-[#c9a45c]/45"
                 >
-                  <div className="flex items-center justify-between text-[10px] text-[#888070]">
-                    <span className="text-[#d4a853]">{log.category}</span>
+                  <div className="flex items-center justify-between text-[11px] text-dust">
+                    <span className="text-gold">{log.category}</span>
                     <span>
-                      越历{log.year}年{SEASON_NAMES[log.season]}
+                      越历{toChineseNum(log.year)}年{SEASON_NAMES[log.season]}
                     </span>
                   </div>
-                  <div className="font-semibold text-[#efe2c4] truncate mt-0.5">{log.title}</div>
-                  <div className="text-[11px] text-[#9c9484] line-clamp-2 mt-0.5">{log.content}</div>
+                  <div className="text-[13.5px] font-semibold text-bone truncate mt-1">{log.title}</div>
+                  <div className="font-kai text-[12px] text-ash line-clamp-2 mt-0.5 leading-5">
+                    {log.content}
+                  </div>
                 </div>
               ))}
             </div>
-          </div>
+          </footer>
         )}
       </main>
 
-      {/* 事件抉择弹窗 & 身陨传位弹窗 */}
+      {/* 宣纸密信事件弹窗 & 青石碑铭传位弹窗 */}
       <EventModal state={gameState} onChoose={handleEventChoice} />
       <DeathModal
         state={gameState}

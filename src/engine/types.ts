@@ -6,7 +6,7 @@ export type MajorRealm =
   | 'zhuji'    // 筑基境（道人）
   | 'zifu'     // 紫府境（真人，五神通）
   | 'jindan'   // 金丹境（真君，果位/余位/闰位）
-  | 'daotai';  // 道胎境（仙君）
+  | 'daotai';  // 道胎境；其上金仙、仙君、玄主不参与常规人间演算
 
 export type QiPurity = 'none' | 'zaqi' | 'zhengfa'; // 未入练气 / 杂气（终生无望筑基） / 正法
 
