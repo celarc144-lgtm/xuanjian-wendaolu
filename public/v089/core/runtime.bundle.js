@@ -7824,9 +7824,21 @@ function v710AutoPathPick(){
 v44ChoosePath=function(){
  if(!G?.alive||!['服气养性','紫府金丹'].includes(G.system))return;
  if(meta?.settings?.autoQi!==false){
-  const p=v710AutoPathPick();if(!p)return v710ChoosePathManual();
-  const s=v44State(),wasPaused=!!paused;s.pathOptions=availablePaths().map(x=>x.name);G.choicePending=true;
-  const ok=v44CommitPath(p.name);if(ok){addEvent(G.age,'',`自动采气定途已开启：你依当世灵机与法脉权重择定${p.name}，未打开择途弹窗。`,'自动定途');if(!wasPaused)setPaused(false)}return ok;
+  const ps=availablePaths().filter(x=>x?.selectable!==false);
+  const p=ps.length?weighted(ps.map(x=>({v:x,w:Math.max(.05,Number(x.weight||.1))*clamp(v35PathInfluence(x.name)/100,.72,1.28)}))):null;
+  if(!p)return v710ChoosePathManual();
+  const s=v44State(),wasPaused=!!paused;
+  s.pathOptions=ps.map(x=>x.name);
+  if(!s.pathOptions.includes(p.name))s.pathOptions.unshift(p.name);
+  G.choicePending=true;
+  const ok=v44CommitPath(p.name);
+  if(ok){
+   addEvent(G.age,'',`自动采气定途已开启：你依当世灵机与法脉权重择定${p.name}，未打开择途弹窗。`,'自动定途');
+   if(!wasPaused)setPaused(false);
+   return ok;
+  }
+  G.choicePending=false;
+  return v710ChoosePathManual();
  }
  return v710ChoosePathManual();
 };
@@ -8942,7 +8954,7 @@ const v89WorldBase=advanceWorldSimulation;
 advanceWorldSimulation=function(...args){const r=v89WorldBase.apply(this,args);v89AmbientFailedGoldPulse();v89GoldEvilPulse();return r};
 
 const v89RestoreBase=v45Restore;
-v45Restore=function(...args){const ok=v89RestoreBase.apply(this,args);if(ok){v89State();try{window.__xjDebug?.v71?.invalidate?.()}catch{}}return ok};
+v45Restore=function(...args){const ok=v89RestoreBase.apply(this,args);if(ok){v89State();try{window.__xjDebug?.v71?.invalidate?.()}catch{}if(G?.alive&&G.realm==='胎息'&&G.wheels>=6&&G.essence>=ESSENCE_THRESH.练气&&!G.path&&!document.querySelector('#modal-choice.open')){G.choicePending=false;gate=false;setTimeout(()=>{try{v44ChoosePath();render();}catch{}},80)}}return ok};
 const v89NewGameBase=newGame;
 newGame=function(...args){const r=v89NewGameBase.apply(this,args);if(G?.world)G.world.v89={version:89,obstructions:[],goldEvils:[],evilArchive:[],lastAmbientFailYear:-999,lastEvilPulseYear:-999};return r};
 
